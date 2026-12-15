@@ -22,9 +22,29 @@
 <body>
 <iframe id="site" title="EV Bandits" allow="clipboard-write" allowfullscreen></iframe>
 <script>
-/* THROWAWAY PROOF. The app shell: one page on its own address that shows the Manager Site inside it.
-   An emailed sign-in link that points here (?signin=...) is handed on to the site once, then taken out of the address. */
+/* The app shell: one page on its own address that shows the Manager Site inside it.
+   An emailed sign-in link that points here (?signin=...) is handed on to the site once, then taken out of the address.
+
+   The shell also keeps the sign-in. An iPhone throws away what a framed site stores when the app closes, but it keeps
+   what this page stores. The site tells the shell each new sign-in ({evb:'token'}) and asks for it when it starts
+   ({evb:'hello'}); the shell answers only the frame that asked, and only when that frame is the site (Google serves it
+   from a ...-script.googleusercontent.com address). */
 var SITE = 'https://script.google.com/macros/s/AKfycbyae50K-eScPnNnfF5LfkY9CNDSRcWXIrpvdVgDxzL6-JOpV_tm5J3kWnUB0ZgdUVdG/exec';
+var LOCAL = location.hostname === 'localhost';
+if (LOCAL && /[?&]site=test\b/.test(location.search)) SITE = 'http://localhost:8790/';      // the Manager Site's test copy
+function fromSite(origin) {
+  return /^https:\/\/n-[a-z0-9]+(-[a-z0-9]+)*-script\.googleusercontent\.com$/.test(origin) || (LOCAL && origin === 'http://localhost:8790');
+}
+function stored() { try { return localStorage.getItem('evb.token') || ''; } catch (e) { return ''; } }
+window.addEventListener('message', function (e) {
+  var d = e.data;
+  if (!fromSite(e.origin) || !d || typeof d !== 'object') return;
+  if (d.evb === 'hello') { try { e.source.postMessage({ evb: 'token', token: stored() }, e.origin); } catch (x) {} }
+  else if (d.evb === 'token') {
+    var t = String(d.token || '');
+    try { if (/^[0-9a-f]{32,128}$/.test(t)) localStorage.setItem('evb.token', t); else if (!t) localStorage.removeItem('evb.token'); } catch (x) {}
+  }
+});
 var signin = (/[?&]signin=(\w+)/.exec(location.search) || [])[1] || '';
 if (signin) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
 document.getElementById('site').src = SITE + (signin ? '?signin=' + signin : '');
