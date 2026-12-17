@@ -21,7 +21,7 @@
     apiScenarios: () => text('scenarios.json'), apiLinks: () => text('links.json'), apiBaked: () => text('baked.json'),
     apiWelcome: async () => WELCOME,
   };
-  for (const fn of ['apiHandoff', 'apiSignIn', 'apiSignOut', 'apiSaveAttempt']) api[fn] = (arg) => post(fn, arg);
+  for (const fn of ['apiHandoff', 'apiSignIn', 'apiSignOut', 'apiSaveAttempt', 'apiSaveTries']) api[fn] = (arg) => post(fn, arg);
   const runner = (ok, fail) => new Proxy({}, { get: (_, name) => {
     if (name === 'withSuccessHandler') return (f) => runner(f, fail);
     if (name === 'withFailureHandler') return (f) => runner(ok, f);
@@ -144,6 +144,27 @@ svg.field { display: block; width: 100%; height: auto; aspect-ratio: 470 / 410; 
 .tpick-grid button span { font-size: 12px; color: var(--muted); }
 .tpick-grid button.all { grid-column: 1 / -1; align-items: center; border-left-color: var(--bandit-sky); }
 @keyframes tpick-in { from { opacity: 0; } to { opacity: 1; } }
+/* medals */
+.mi { font-style: normal; margin-left: 6px; white-space: nowrap; }
+.medal-line { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; padding: 7px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.3; }
+.medal-line i { font-style: normal; font-size: 22px; line-height: 1; }
+.medal-line.new { border-color: #d9b44a; box-shadow: 0 0 0 1px #d9b44a inset; }
+#mpick .tpick-card { max-height: calc(100dvh - 24px); overflow: auto; }
+.md-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+.md-sum span { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.md-sum i { font-style: normal; font-size: 22px; line-height: 1.1; }
+.md-sum b { font-family: var(--font-display); font-size: 20px; line-height: 1.1; }
+.md-sum small { font-size: 11px; color: var(--muted); }
+.md-how { margin: 0 2px 6px; font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+#mpick details { border-top: 1px solid var(--line); }
+#mpick summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 2px; cursor: pointer; min-height: 44px; }
+#mpick summary b { font-family: var(--font-display); font-size: 16px; text-transform: uppercase; letter-spacing: .02em; }
+#mpick summary span { font-size: 13px; color: var(--muted); }
+.md-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.md-list button { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; font-size: 13.5px; }
+.md-list button:hover { background: var(--surface-2); }
+.md-list i { font-style: normal; font-size: 18px; text-align: center; color: var(--muted); }
+.md-list em { font-style: normal; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 480px) {
   .tpick { place-items: start center; padding: 6px; }
   .tpick-card { padding: 10px 8px 10px; }
@@ -643,6 +664,13 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     <div class="tpick-grid" id="tpick-grid"></div>
   </div>
 </div>
+<div class="tpick" id="mpick" role="dialog" aria-modal="true" aria-labelledby="mpick-h" hidden>
+  <div class="tpick-card" tabindex="-1">
+    <button class="tp-x" id="mpick-x" type="button" aria-label="Close">&#xD7;</button>
+    <h2 id="mpick-h">My medals</h2>
+    <div id="mpick-body"></div>
+  </div>
+</div>
 <div class="tpick" id="gpick" role="dialog" aria-modal="true" aria-labelledby="gpick-h" hidden>
   <div class="tpick-card" tabindex="-1">
     <h2 id="gpick-h">Play ball</h2>
@@ -690,6 +718,94 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   let progress = {};
   try { progress = JSON.parse(localStorage.getItem('wdig-progress') || '{}') || {}; } catch (e) { progress = {}; }
   const saveProgress = () => { try { localStorage.setItem('wdig-progress', JSON.stringify(progress)); } catch (e) { /* storage blocked */ } };
+
+  // ---------- medals (every play) ----------
+  // A try is the first Check on a play, before Hint or Show me (free play or a test; not in coach view).
+  // Medals per play, the same as medalOf_ in ../webapp/Code.gs: Gold = the last 3 tries perfect; Silver = 90% of
+  // the graded players right over the last 5 tries; Bronze = 80%; none before MEDAL_MIN tries. A medal once earned
+  // is kept. Kept in this browser per child and season ('' when not signed in). A phone signed in from the Bandits
+  // app also sends each try to the club sheet (apiSaveTries), and signing in takes the sheet's medals.
+  const MEDAL_MIN = 3, MEDAL_RANK = { '': 0, Bronze: 1, Silver: 2, Gold: 3 }, MEDAL_ICON = { Gold: '\u{1F947}', Silver: '\u{1F948}', Bronze: '\u{1F949}' };
+  const medalBook = { sets: {}, queue: [] };
+  try {
+    const d = JSON.parse(localStorage.getItem('wdig-medals') || 'null');
+    if (d && typeof d === 'object') { if (d.sets && typeof d.sets === 'object') medalBook.sets = d.sets; if (Array.isArray(d.queue)) medalBook.queue = d.queue; }
+  } catch (e) { /* start fresh */ }
+  const saveMedals = () => { try { localStorage.setItem('wdig-medals', JSON.stringify(medalBook)); } catch (e) { /* storage blocked */ } };
+  function medalOf(tries, last) {
+    if (tries < MEDAL_MIN || !last.length) return '';
+    const three = last.slice(-3);
+    if (three.length === 3 && three.every((x) => x[0] === x[1])) return 'Gold';
+    let right = 0, of = 0;
+    for (const x of last) { right += x[0]; of += x[1]; }
+    const share = of ? right / of : 0;
+    return share >= 0.9 - 1e-9 ? 'Silver' : share >= 0.8 - 1e-9 ? 'Bronze' : '';
+  }
+  const blankRec = () => ({ tries: 0, perfect: 0, last: [], medal: '' });
+  function addTry(rec, right, of) {
+    rec.tries++; if (right === of) rec.perfect++;
+    rec.last = [...rec.last, [right, of]].slice(-5);
+    const m = medalOf(rec.tries, rec.last);
+    if (MEDAL_RANK[m] > (MEDAL_RANK[rec.medal] || 0)) rec.medal = m;
+  }
+  const medalWho = () => (syl.who ? syl.who.player + '|' + (syl.who.season || '') : '');
+  const myPlays = () => { const w = medalWho(); return medalBook.sets[w] || (medalBook.sets[w] = {}); };
+  function recordTry(s, right, of) {
+    if (!s || st.tried || st.peeked || coachView() || ed.on || !of) return;
+    st.tried = true;
+    const P = myPlays(), rec = P[s.id] || (P[s.id] = blankRec()), was = rec.medal;
+    addTry(rec, right, of);
+    st.medalNew = rec.medal !== was ? rec.medal : '';
+    if (server && syl.who) {
+      const id = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)).replace(/[^a-z0-9]/g, '');
+      medalBook.queue.push({ w: medalWho(), id, play: s.id, topic: s.topic_folder, right, of });
+      if (medalBook.queue.length > 300) medalBook.queue.splice(0, medalBook.queue.length - 300);
+    }
+    saveMedals();
+    flushTries();
+  }
+  let triesSending = false;
+  async function flushTries() {
+    if (!server || !syl.who || triesSending) return;
+    const w = medalWho();
+    medalBook.queue = medalBook.queue.filter((t) => t.w === w);   // another child's or season's unsent tries are never filed as this one
+    triesSending = true;
+    try {
+      while (syl.who && medalBook.queue.length) {
+        const batch = medalBook.queue.slice(0, 20);
+        const r = await callServer('apiSaveTries', { session: syl.who.session, tries: batch.map((t) => ({ id: t.id, play: t.play, topic: t.topic, right: t.right, of: t.of })) });
+        if (!r || r.ok === false) break;   // signed out: the tries wait for the next sign-in
+        medalBook.queue.splice(0, batch.length); saveMedals();
+      }
+    } catch (e) { /* offline, or the sheet's script is older: they go after the next try */ }
+    triesSending = false;
+  }
+  // signing in: the sheet's plays for this child and season, plus the tries still waiting to go
+  function takeServerPlays(rows) {
+    if (!Array.isArray(rows)) return;   // an older sheet script: keep what this phone has
+    const w = medalWho(), P = {};
+    for (const x of rows) if (x && typeof x.play === 'string') P[x.play] = { tries: +x.tries || 0, perfect: +x.perfect || 0, last: Array.isArray(x.last) ? x.last.filter((y) => Array.isArray(y) && y.length === 2).slice(-5) : [], medal: MEDAL_RANK[x.medal] ? x.medal : '' };
+    for (const t of medalBook.queue) if (t.w === w) addTry(P[t.play] || (P[t.play] = blankRec()), t.right, t.of);
+    medalBook.sets[w] = P; saveMedals();
+  }
+  const medalGoal = (m) => (m === 'Gold' ? 'The top medal on this play.' : m === 'Silver' ? 'Gold: 3 perfect tries in a row.' : m === 'Bronze' ? 'Silver: 9 of every 10 players right over your last 5 tries.' : 'Bronze: 8 of every 10 players right over your last 5 tries.');
+  function medalHtml() {
+    if (!cur || coachView() || ed.on) return '';
+    if (!st.tried) return st.peeked && (st.checked || st.revealed) ? '<p class="medal-line"><span>You used Hint or Show me, so this one doesn\u2019t count toward a medal.</span></p>' : '';
+    const rec = myPlays()[cur.id];
+    if (!rec) return '';
+    const m = rec.medal, left = MEDAL_MIN - rec.tries;
+    const t = st.medalNew ? `<b>New ${m.toLowerCase()} medal!</b> ${medalGoal(m)}`
+      : left > 0 ? `Try ${rec.tries} on this play. ${left} more ${left === 1 ? 'try' : 'tries'} to earn a medal.`
+      : m ? `<b>${m} medal.</b> ${medalGoal(m)}` : `No medal yet. ${medalGoal('')}`;
+    return `<p class="medal-line${st.medalNew ? ' new' : ''}">${m ? `<i aria-hidden="true">${MEDAL_ICON[m]}</i>` : ''}<span>${t}</span></p>`;
+  }
+  function medalCount(plays) {
+    const P = myPlays(), c = { Gold: 0, Silver: 0, Bronze: 0, tried: 0 };
+    for (const s of plays) { const r = P[s.id]; if (r && r.medal) c[r.medal]++; if (r && r.tries) c.tried++; }
+    return c;
+  }
+  const medalIcons = (c) => ['Gold', 'Silver', 'Bronze'].filter((m) => c[m]).map((m) => `<i class="mi">${MEDAL_ICON[m]}${c[m]}</i>`).join('');
 
   // ---------- coach circles (saved settings) ----------
   // CFG = { v, scale: {pos: multiplier}, kinds: {"RF|backup-1B-line": {dx, dy, r}}, plays: {id: {pos: {x, y, r}}} }
@@ -1367,6 +1483,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     $('f-play').value = s.id;
     if (!fromHash && location.hash.slice(1) !== s.id) location.hash = s.id;
     st.checked = false; st.revealed = false; st.selected = null; st.hint = false; st.results = null; st.kept = null; st.picks = []; st.animating++;
+    st.tried = false; st.peeked = false; st.medalNew = '';   // a new try at this play (see recordTry)
     lk.form = null; lk.review = false; syl.on = false; sheetOpen = false;
     $('b-hint').setAttribute('aria-pressed', 'false');
     st.keys = keyOn() && modeOf(s) === 'fielders' ? pickKeys(s) : null;
@@ -1743,6 +1860,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     rec.best = Math.max(rec.best || 0, okN); rec.of = n; rec.perfect = rec.perfect || okN === n;
     progress[progKey(cur)] = rec; saveProgress();
     refreshPlayOption();
+    recordTry(cur, okN, n);
   }
   // Check the lead on this moment: the middle of the chip has to be inside the circle.
   function frCheck(shown) {
@@ -2068,6 +2186,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     rec.best = Math.max(rec.best || 0, okN); rec.of = vals.length; rec.perfect = rec.perfect || okN === vals.length;
     progress[progKey(cur)] = rec; saveProgress();
     refreshPlayOption();
+    recordTry(cur, okN, vals.length);
     if (game.on && game.phase === 'play') gameAfterCheck();
     renderField(); renderPanel(); updateCount(); syncTools();
   }
@@ -2259,6 +2378,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     if (!cur) return;
     if (isFrames(cur)) { frShow(); return; }
     lk.review = false; syl.on = false;
+    st.peeked = true;
     st.kept = st.results || (st.revealed ? st.kept : null);   // the card still shows who was right after Show me
     st.revealed = true; st.checked = false; st.results = null;
     const token = ++st.animating;
@@ -2609,9 +2729,10 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   }
   function tookSignIn(r) {
     syl.progress = { ...syl.progress, ...rowsToProgress(r.progress) };
+    takeServerPlays(r.plays);
     if (r.team.rules === 'll' || r.team.rules === 'obr') { setRules(r.team.rules); if (!game.on) { applyFilters(cur?.id); syl.on = true; } }
     saveSylLocal(); setSylMsg('');
-    flushQueue();
+    flushQueue(); flushTries();
   }
   function openSyllabus() {
     if (!cur || game.on) return;
@@ -2915,7 +3036,9 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
       if (mode === 'runner') h += `<div><div class="score${perfect ? ' perfect' : ''}"><b>${perfect ? 'Safe' : 'Not yet'}</b><span>${perfect ? 'You ended up in the right spot.' : st.results.__runner.route ? esc((st.results.__runner.spot ? 'Right spot, wrong route. ' : '') + st.results.__runner.route.miss + ' The dashed line is the path. Press Reset and run it again.') : 'The dashed circle shows where you should be.'}</span></div></div>`;
       else if (asPos) h += `<div><div class="score${perfect ? ' perfect' : ''}"><b>${perfect ? 'Nailed it' : 'Not yet'}</b><span>${perfect ? 'You\'re in the right spot.' : 'The dashed circle shows where you belong.'}</span></div></div>`;
       else h += `<div><div class="score${perfect ? ' perfect' : ''}"><b>${okN}</b><span>of ${vals.length} in the right spot${perfect ? '. Nailed it.' : '. The dashed circles show where the others belong.'}</span></div></div>`;
-    } else if (st.revealed) {
+    }
+    h += medalHtml();
+    if (!(st.checked && st.results) && st.revealed) {
       h += `<div><h3>Here's the play</h3><p class="src">Tap a player or a row to see his spot.${game.on ? '' : ' Press Reset to try it yourself.'}</p></div>`;
     }
     const rows = [], mine = asPos ? [asPos] : st.keys || [];
@@ -3128,7 +3251,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   $('b-edit').addEventListener('click', () => setEdit(!ed.on));
   $('b-show').addEventListener('click', () => { sheetOpen = false; showAnswer(); });   // the answer card drops to its bar so the field shows
   $('b-reset').addEventListener('click', () => { sheetOpen = false; st.checked = false; st.revealed = false; st.results = null; st.selected = null; st.animating++; resetPositions(); renderAll(); });
-  $('b-hint').addEventListener('click', () => { st.hint = !st.hint; $('b-hint').setAttribute('aria-pressed', String(st.hint)); renderPanel(); });
+  $('b-hint').addEventListener('click', () => { st.hint = !st.hint; if (st.hint) st.peeked = true; $('b-hint').setAttribute('aria-pressed', String(st.hint)); renderPanel(); });
   $('b-prev').addEventListener('click', () => { const i = list.indexOf(cur); if (list.length) load(list[(i - 1 + list.length) % list.length].id); });
   $('b-next').addEventListener('click', () => { const i = list.indexOf(cur); if (list.length) load(list[(i + 1) % list.length].id); });
   $('b-rand').addEventListener('click', () => { if (list.length > 1) { let n; do { n = list[Math.floor(Math.random() * list.length)]; } while (n === cur); load(n.id); } });
@@ -3239,7 +3362,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
       it.push(item('end', game.unit ? 'Quit test' : 'End game'));
       if (game.phase === 'play' || game.phase === 'done') it.push(item('again', game.unit ? 'Start the test over' : 'Start the game over'));
     } else {
-      it.push(item('topic', 'Change topic'), item('game', 'Play ball'), item('syl', syl.on ? 'Close the syllabus' : 'Syllabus'));
+      it.push(item('topic', 'Change topic'), item('game', 'Play ball'), item('medals', 'My medals'), item('syl', syl.on ? 'Close the syllabus' : 'Syllabus'));
       if (cur && list.length > 1) it.push('<hr>', item('prev', 'Previous play'), item('next', 'Skip to the next play'), item('restart', 'Start this topic over'));
     }
     if (cur && !reduceMotion && flightPlan(cur).length && !(g && game.phase === 'start')) it.push(item('replay', 'Replay the ball'));
@@ -3270,6 +3393,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     }
     setMenu(false);
     if (a === 'topic') openPicker(true);
+    else if (a === 'medals') openMedals();
     else if (a === 'game') openGame();
     else if (a === 'syl') $('b-syl').click();
     else if (a === 'prev') $('b-prev').click();
@@ -3288,7 +3412,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     pickerClosable = !!closable;
     $('tpick-x').hidden = !pickerClosable;
     const n = (tp) => ALL.filter((s) => (!tp || s.topic_folder === tp) && rulesMatch(s, rules)).length;
-    $('tpick-grid').innerHTML = units().map((u) => `<button type="button" data-topic="${esc(u.folder)}"><b>${esc(u.name)}</b><span>${n(u.folder)} plays</span></button>`).join('')
+    $('tpick-grid').innerHTML = units().map((u) => `<button type="button" data-topic="${esc(u.folder)}"><b>${esc(u.name)}</b><span>${n(u.folder)} plays${medalIcons(medalCount(ALL.filter((s) => s.topic_folder === u.folder && rulesMatch(s, rules))))}</span></button>`).join('')
       + `<button type="button" class="all" data-topic=""><b>All topics</b><span>${n('')} plays</span></button>`;
     $('tpick').hidden = false;
     $('tpick').querySelector('.tpick-card').focus({ preventScroll: true });   // keyboard users can Tab into the topics; nothing looks picked
@@ -3304,6 +3428,39 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   });
   $('tpick').addEventListener('keydown', (e) => { if (e.key === 'Escape' && pickerClosable) { $('tpick').hidden = true; svg.focus?.(); } });
   $('tpick-x').addEventListener('click', () => { $('tpick').hidden = true; });
+
+  // ---------- my medals ----------
+  // Every play (for the rule set in use), by topic, with its medal and tries. Tap a play to go to it.
+  function openMedals() {
+    const P = myPlays(), all = ALL.filter((s) => rulesMatch(s, rules)), c = medalCount(all);
+    const where = server && syl.who ? 'Saved to your team\u2019s sheet.' : server ? 'Saved on this phone. Open Where Do I Go? from the Bandits app to save them for your team.' : 'Saved on this phone.';
+    const row = (s) => {
+      const r = P[s.id], m = r && r.medal;
+      const note = !r || !r.tries ? '' : m ? `${r.tries} ${r.tries === 1 ? 'try' : 'tries'}` : r.tries < MEDAL_MIN ? `${r.tries} of ${MEDAL_MIN} tries` : `${r.tries} tries`;
+      return `<li><button type="button" data-mplay="${esc(s.id)}"><i aria-hidden="true">${m ? MEDAL_ICON[m] : r && r.tries ? '\u25D4' : '\u25CB'}</i><span>${esc(s.title)}</span><em>${m ? m + ' \u00B7 ' : ''}${note}</em></button></li>`;
+    };
+    const here = cur ? cur.topic_folder : '';
+    $('mpick-body').innerHTML = `<div class="md-sum">${['Gold', 'Silver', 'Bronze'].map((m) => `<span><i aria-hidden="true">${MEDAL_ICON[m]}</i><b>${c[m]}</b><small>${m}</small></span>`).join('')}<span><b>${all.length - c.Gold - c.Silver - c.Bronze}</b><small>to go</small></span></div>`
+      + `<p class="md-how">Gold: 3 perfect tries in a row. Silver: 9 of every 10 players right over your last 5 tries. Bronze: 8 of 10. A play needs 3 tries first, and a try with Hint or Show me before Check doesn\u2019t count.</p><p class="md-how">${where}</p>`
+      + units().map((u) => { const ps = all.filter((s) => s.topic_folder === u.folder); if (!ps.length) return ''; const k = medalCount(ps);
+        return `<details${u.folder === here ? ' open' : ''}><summary><b>${esc(u.name)}</b><span>${medalIcons(k) || `${ps.length} plays`}</span></summary><ul class="md-list">${ps.map(row).join('')}</ul></details>`; }).join('');
+    $('mpick').hidden = false;
+    $('mpick').querySelector('.tpick-card').focus({ preventScroll: true });
+  }
+  $('mpick').addEventListener('click', (e) => {
+    if (e.target.closest('#mpick-x') || e.target === $('mpick')) { $('mpick').hidden = true; return; }
+    const b = e.target.closest('[data-mplay]');
+    if (!b || game.on) return;
+    const s = ALL.find((x) => x.id === b.dataset.mplay);
+    if (!s) return;
+    $('mpick').hidden = true;
+    if (syl.on) closeSyllabus();
+    tipPlay = null;
+    $('f-topic').value = s.topic_folder; $('f-level').value = '';
+    applyFilters(s.id);
+    if (cur !== s) load(s.id);
+  });
+  $('mpick').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('mpick').hidden = true; });
   setRules(rules);
   $('f-rules').addEventListener('click', (e) => { const b = e.target.closest('[data-rules]'); if (!b || b.disabled || b.dataset.rules === rules) return; setRules(b.dataset.rules); applyFilters(cur?.id); });
   $('b-replay').addEventListener('click', () => flyBall());
