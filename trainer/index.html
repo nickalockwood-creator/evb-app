@@ -133,9 +133,9 @@ svg.field { display: block; width: 100%; height: auto; aspect-ratio: 470 / 410; 
 .field-wrap.lead-view .rbtn { top: auto !important; bottom: 0; transform: translate(-50%, 0); width: 58px; height: 58px; font-size: 13px; }
 .field-wrap.lead-view .rbtn:active { transform: translate(-50%, 0) scale(.92); }
 /* the topic picker: over the field when the trainer opens */
-.tpick { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 3cqw; border-radius: 10px; background: rgba(6, 7, 10, .72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: tpick-in .18s ease-out; }
+.tpick { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; overflow: auto; background: rgba(6, 7, 10, .72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: tpick-in .18s ease-out; }
 .tpick-card:focus { outline: none; }
-.tpick-card { width: min(100%, 560px); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); background-image: linear-gradient(90deg, var(--bandit-red), var(--bandit-sky)); background-size: 100% 4px; background-repeat: no-repeat; }
+.tpick-card { position: relative; width: min(100%, 560px); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); background-image: linear-gradient(90deg, var(--bandit-red), var(--bandit-sky)); background-size: 100% 4px; background-repeat: no-repeat; }
 .tpick-card h2 { font-family: var(--font-display); font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .02em; margin: 4px 2px 12px; text-align: center; }
 .tpick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tpick-grid button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; padding: 8px 12px; text-align: left; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--bandit-red); background: var(--surface-2); cursor: pointer; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
@@ -144,7 +144,7 @@ svg.field { display: block; width: 100%; height: auto; aspect-ratio: 470 / 410; 
 .tpick-grid button span { font-size: 12px; color: var(--muted); }
 .tpick-grid button.all { grid-column: 1 / -1; align-items: center; border-left-color: var(--bandit-sky); }
 @keyframes tpick-in { from { opacity: 0; } to { opacity: 1; } }
-@container (max-width: 420px) {
+@media (max-width: 480px) {
   .tpick { place-items: start center; padding: 6px; }
   .tpick-card { padding: 10px 8px 10px; }
   .tpick-card h2 { font-size: 19px; margin: 2px 2px 8px; }
@@ -456,6 +456,88 @@ body:not([data-view="player"]) .player-only { display: none !important; }
 .sylform input { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; width: 100%; min-width: 0; }
 .sylform .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .who { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 14px; }
+
+/* ---------- player view: the field takes the screen ----------
+   A slim card on top (the play, the score bug, the menu), the round buttons in a row under the field,
+   and the answer card as a sheet that comes up over the field after Check. Coach view keeps the full page. */
+.topcard, .sheetbar, .menu { display: none; }
+.tp-x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); font-size: 20px; line-height: 1; cursor: pointer; }
+.tp-x[hidden] { display: none; }
+.gp-sub { text-align: center; color: var(--muted); margin: -6px 0 12px; font-weight: 600; }
+.gp-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gp-choices button { display: grid; gap: 4px; place-items: center; padding: 20px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.gp-choices button:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.gp-choices button:first-child { border-top: 4px solid var(--bandit-sky); }
+.gp-choices button:last-child { border-top: 4px solid var(--bandit-red); }
+.gp-choices button b { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1; text-transform: uppercase; letter-spacing: .02em; }
+.gp-choices button span { color: var(--muted); font-size: 13px; }
+.gp-rules { font-size: 13px; color: var(--muted); text-align: center; margin: 12px 6px 0; }
+.gp-clock { display: flex; gap: 8px; align-items: center; justify-content: center; margin-top: 10px; font-size: 14px; }
+.gp-foot { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 14px; }
+
+body.fx { margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; overscroll-behavior: none; }
+body.fx header.bar, body.fx .picker, body.fx .legend, body.fx .note, body.fx .viewbar, body.fx .tools { display: none !important; }
+body.fx main { display: flex; flex-direction: column; align-items: stretch; flex: 1 1 auto; min-height: 0; width: 100%; max-width: 1000px; margin: 0 auto; gap: 0; }
+body.fx .stage { width: 100%; flex: 1 1 auto; min-height: 0; gap: 0; align-items: stretch; }
+body.fx .topcard { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 7px 10px; position: relative; z-index: 8; padding: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px)); background: var(--surface) linear-gradient(90deg, var(--bandit-red), var(--bandit-sky)) bottom / 100% 3px no-repeat; }
+.tc-main { min-width: 0; display: grid; gap: 3px; }
+.tc-main h2 { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.05; margin: 0; text-wrap: balance; }
+.tc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; font-size: 12px; color: var(--muted); }
+.tc-sub b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.tc-sub .ftag { font-size: 10px; padding: 1px 6px; }
+.tc-sub .gclk { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tc-sub .gclk.low { color: var(--bad); }
+.tc-bug .bugbox { margin: 0; font-size: 10.5px; }
+.tc-bug .b-fam { display: none; }
+.tc-menu { width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); display: grid; place-content: center; gap: 4px; cursor: pointer; padding: 0; }
+.tc-menu span { display: block; width: 20px; height: 2.5px; border-radius: 2px; background: var(--ink); }
+.tc-menu[aria-expanded="true"] { border-color: var(--bandit-sky); }
+.tc-ask { grid-column: 1 / -1; display: grid; gap: 6px; }
+.tc-ask:empty { display: none; }
+.tc-ask .task { font-size: 13px; padding: 6px 10px; line-height: 1.35; }
+.tc-ask .q h3 { font-size: 12px; margin: 0 0 4px; }
+.tc-ask .q .opts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px; }
+.tc-ask .q button { padding: 6px 9px; font-size: 13.5px; }
+.tc-ask .q .pos-row button { font-size: 16px; min-width: 46px; padding: 5px 8px; }
+.tc-ask .q .why { font-size: 12px; }
+.tc-ask .hintbox { font-size: 13px; background: var(--surface-2); border-radius: 8px; padding: 6px 10px; max-height: 28vh; overflow: auto; }
+.tc-ask .hintbox h3 { font-size: 12px; margin: 0 0 3px; }
+.tc-ask .hintbox ul { margin: 0; padding-left: 16px; display: grid; gap: 2px; }
+body.fx .menu:not([hidden]) { display: grid; position: absolute; top: calc(100% + 4px); right: 8px; z-index: 20; min-width: 230px; max-height: calc(100dvh - 90px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; gap: 1px; box-shadow: 0 16px 40px rgba(0, 0, 0, .55); }
+.menu button { display: flex; justify-content: space-between; gap: 14px; text-align: left; border: 0; background: none; padding: 10px 12px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--surface-2); }
+.menu button[aria-checked="true"]::after { content: '\2713'; color: var(--good); }
+.menu button[aria-checked="false"]::after { content: ''; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+.menu .mh { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 12px 2px; }
+
+body.fx .field-wrap { --rowh: 84px; --sbh: 0px; flex: 1 1 auto; min-height: 0; width: 100%; min-width: 0; }
+body.fx.sheet-bar .field-wrap, body.fx.sheet-open .field-wrap { --sbh: 48px; }
+body.fx svg.field { height: calc(100% - var(--rowh) - var(--sbh)); aspect-ratio: auto; border-radius: 0; }
+body.fx .rbtn { top: auto !important; bottom: calc(var(--rowh) / 2); transform: translate(-50%, 50%); }
+body.fx .rbtn:active { transform: translate(-50%, 50%) scale(.92); }
+body.fx .rbtn.lg { width: 66px; height: 66px; font-size: 15px; }
+body.fx .rbtn.sm { width: 54px; height: 54px; font-size: 12px; }
+body.fx #b-reset { left: 13%; } body.fx #b-hint { left: 33%; } body.fx #b-show { left: 67%; } body.fx #b-check { left: 87%; }
+body.fx #b-check.long { font-size: 11.5px; }
+body.fx .frcap { border-radius: 0; border-left: 0; border-right: 0; }
+body.fx .sheetbar { position: absolute; left: 0; right: 0; bottom: var(--rowh); height: var(--sbh); display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; background: var(--surface); border-top: 1px solid var(--line); z-index: 5; box-shadow: 0 -6px 18px rgba(0, 0, 0, .35); }
+body.fx.sheet-none .sheetbar, body.fx.sheet-full .sheetbar { display: none; }
+.sheetbar .sb-txt { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheetbar .sb-txt b { font-family: var(--font-display); font-size: 20px; color: var(--ink); margin-right: 6px; }
+.sheetbar .sb-txt.ok b { color: var(--good); } .sheetbar .sb-txt.no b { color: var(--bad); }
+.sheetbar .btn { padding: 7px 12px; font-size: 14px; white-space: nowrap; }
+body.fx #panel { position: absolute; left: 0; right: 0; bottom: calc(var(--rowh) + var(--sbh)); max-height: calc(62% - var(--sbh)); overflow: auto; overscroll-behavior: contain; z-index: 4; border-radius: 14px 14px 0 0; border-bottom: 0; padding: 14px 16px 18px; gap: 12px; box-shadow: 0 -12px 30px rgba(0, 0, 0, .5); }
+body.fx.sheet-none #panel, body.fx.sheet-bar #panel { display: none; }
+body.fx.sheet-full #panel { top: 0; bottom: 0; max-height: none; border-radius: 0; border: 0; z-index: 7; box-shadow: none; }
+body.fx #panel.onplay > .eyebrow, body.fx #panel.onplay > h2 { display: none; }
+body.fx #panel > .gres { order: -2; }
+body.fx #panel > div:has(> .score) { order: -1; }
+body.fx #panel .score b { font-size: 34px; }
+.sheet-head { display: flex; }
+body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
+@media (prefers-reduced-motion: no-preference) { body.fx.sheet-open #panel { animation: sheet-up .2s ease-out; } }
+@keyframes sheet-up { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
 </style>
 
 <header class="bar">
@@ -481,6 +563,13 @@ body:not([data-view="player"]) .player-only { display: none !important; }
 
 <main>
   <section class="stage" aria-label="Field">
+    <div class="topcard" id="topcard">
+      <div class="tc-main" id="tc-main"></div>
+      <div class="tc-bug" id="tc-bug"></div>
+      <button class="tc-menu" id="b-menu" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+      <div class="tc-ask" id="tc-ask"></div>
+      <div class="menu" id="menu" role="menu" aria-label="Menu" hidden></div>
+    </div>
     <div class="picker">
       <button class="btn small" id="b-prev" type="button" aria-label="Previous play">&#x2039; Prev</button>
       <select id="f-play" class="coach-only" aria-label="Choose a play"></select>
@@ -515,12 +604,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       <button class="rbtn lg red" id="b-reset" type="button">Reset</button>
       <button class="rbtn sm green" id="b-show" type="button">Show me</button>
       <button class="rbtn lg green" id="b-check" type="button">Check</button>
-      <div class="tpick" id="tpick" role="dialog" aria-modal="true" aria-labelledby="tpick-h" hidden>
-        <div class="tpick-card" tabindex="-1">
-          <h2 id="tpick-h">Pick a topic</h2>
-          <div class="tpick-grid" id="tpick-grid"></div>
-        </div>
-      </div>
+      <div class="sheetbar" id="sheetbar"></div>
     </div>
     <div class="frcap" id="frcap" hidden></div>
     <div class="tools">
@@ -543,6 +627,19 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     <p class="empty">Loading the plays&#x2026;</p>
   </aside>
 </main>
+<div class="tpick" id="tpick" role="dialog" aria-modal="true" aria-labelledby="tpick-h" hidden>
+  <div class="tpick-card" tabindex="-1">
+    <button class="tp-x" id="tpick-x" type="button" aria-label="Close" hidden>&#xD7;</button>
+    <h2 id="tpick-h">Pick a topic</h2>
+    <div class="tpick-grid" id="tpick-grid"></div>
+  </div>
+</div>
+<div class="tpick" id="gpick" role="dialog" aria-modal="true" aria-labelledby="gpick-h" hidden>
+  <div class="tpick-card" tabindex="-1">
+    <h2 id="gpick-h">Play ball</h2>
+    <div id="gpick-body"></div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -1152,8 +1249,8 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     const c = 74.06, R = 270.94;              // fence circle through (\u00B1225,225) and (0,345)
     const Ri = R - 14;
     const t = (2 * c + Math.sqrt(4 * c * c - 8 * (c * c - Ri * Ri))) / 4;
-    el('rect', { x: VB.x, y: VB.y, width: VB.w, height: VB.h, class: 'f-foul' }, g);
-    el('rect', { x: VB.x, y: VB.y, width: VB.w, height: VB.h, fill: 'url(#pin)' }, g);
+    el('rect', { x: -1500, y: -1500, width: 3000, height: 3000, class: 'f-foul' }, g);   // past any view the screen shape asks for
+    el('rect', { x: -1500, y: -1500, width: 3000, height: 3000, fill: 'url(#pin)' }, g);
     el('path', { d: `M0,0 L-225,-225 A${R},${R} 0 0 1 225,-225 Z`, class: 'f-track' }, g);
     el('path', { d: `M0,0 L${-t},${-t} A${Ri},${Ri} 0 0 1 ${t},${-t} Z`, fill: 'url(#mow)' }, g);
     el('path', { d: `M-225,-225 A${R},${R} 0 0 1 225,-225`, class: 'f-fence', 'stroke-width': 4.5 }, g);
@@ -1181,7 +1278,8 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     const u = VIEW.w / w; // feet per screen pixel
     svg.style.setProperty('--u', u.toFixed(4));
     S = { u, R: 12.5 * u, H: 22 * u, F: 11 * u, RR: 9 * u, RF: 8.5 * u, ball: 4.5 * u, lbl: 12 * u };
-    S.reach = 12.5 * VB.w / w;   // how far a chip reaches into a circle: the same in feet whether or not the view is zoomed
+    const hh = svg.getBoundingClientRect().height || w * VB.h / VB.w;
+    S.reach = 12.5 * Math.max(VB.w / w, VB.h / hh);   // how far a chip reaches into a circle: the same in feet whether or not the view is zoomed
   }
 
   // ---------- data and filters ----------
@@ -1210,6 +1308,11 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     view = v === 'coach' ? 'coach' : 'player';
     try { localStorage.setItem('wdig-view', view); } catch (e) { /* storage blocked */ }
     document.body.dataset.view = view;
+    const fx = view !== 'coach', was = fxOn();
+    document.body.classList.toggle('fx', fx);
+    if (fx) { svg.parentNode.appendChild(panel); if (!cur) document.body.classList.add('sheet-full'); }
+    else { document.querySelector('main').appendChild(panel); setMenu(false); }
+    if (was !== fx && cur) requestAnimationFrame(() => renderField());
     $('b-view').textContent = view === 'coach' ? 'Switch to player view' : 'Switch to coach view';
     if (view !== 'coach' && ed.on) { setEdit(false); return; }
     lk.form = null; lk.review = false;
@@ -1255,7 +1358,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     $('f-play').value = s.id;
     if (!fromHash && location.hash.slice(1) !== s.id) location.hash = s.id;
     st.checked = false; st.revealed = false; st.selected = null; st.hint = false; st.results = null; st.picks = []; st.animating++;
-    lk.form = null; lk.review = false; syl.on = false;
+    lk.form = null; lk.review = false; syl.on = false; sheetOpen = false;
     $('b-hint').setAttribute('aria-pressed', 'false');
     st.keys = keyOn() && modeOf(s) === 'fielders' ? pickKeys(s) : null;
     st.keysFrom = st.keys ? keysOf(s).join() : '';
@@ -1482,13 +1585,54 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     const me = s.fielders.find((x) => x.position === asPos);
     return me && fitsIn(me.start) && fitsIn(coachZone(s, asPos)) ? VB_IN : VB;
   }
+  // Player view zooms each whole-field play to the part of the field it uses: where the ball goes, the
+  // bases with runners, and where each player you move starts and belongs (alternates too). Then the
+  // box is widened or made taller to the screen's shape, so the field fills it.
+  function playBox(s) {
+    const sig = [s.id, ctlKeys().join(), fromDugout()].join('|');
+    if (boxCache && boxCache.sig === sig) return boxCache.box;
+    const pts = [[0, 0, 0]];
+    const add = (p, r) => { if (p && Number.isFinite(+p.x) && Number.isFinite(+p.y)) pts.push([+p.x, +p.y, +r || 0]); };
+    add(ballOf(s));
+    const f = flightOf(s);
+    if (f.from) add(ptOf(f.from));
+    for (const r of s.situation.runners || []) add(BASES[RUNNER_BASE[r]]);
+    for (const k of ctlKeys()) {
+      const z = coachZone(s, k);
+      add(z, z && z.r);
+      const fl = s.fielders.find((x) => x.position === k);
+      if (fl) { add(fl.start); (fl.alternates || []).forEach((a) => add(a, z && z.r)); }
+    }
+    if (modeOf(s) === 'runner') { add(s.runner_start); add(s.runner_target); }
+    if (fromDugout()) { add({ x: -85, y: -45 }); add({ x: 85, y: -45 }); }
+    const pad = 26;
+    let x0 = Math.min(...pts.map((q) => q[0] - q[2])) - pad, x1 = Math.max(...pts.map((q) => q[0] + q[2])) + pad;
+    let y0 = Math.min(...pts.map((q) => q[1] - q[2])) - pad, y1 = Math.max(...pts.map((q) => q[1] + q[2])) + pad;
+    const grow = (a, b, min) => { const d = min - (b - a); return d > 0 ? [a - d / 2, b + d / 2] : [a, b]; };
+    [x0, x1] = grow(x0, x1, 180); [y0, y1] = grow(y0, y1, 160);
+    x0 = Math.max(VB.x, x0); x1 = Math.min(VB.x + VB.w, x1); y0 = Math.max(-(VB.y + VB.h), y0); y1 = Math.min(-VB.y, y1);
+    const box = { x: x0, y: -y1, w: x1 - x0, h: y1 - y0 };
+    boxCache = { sig, box };
+    return box;
+  }
+  function fitBox(b) {
+    const r = svg.getBoundingClientRect();
+    if (!r.width || !r.height) return b;
+    const A = r.width / r.height;
+    if (b.w / b.h > A) { const h = b.w / A; return { x: b.x, y: b.y - (h - b.h) / 2, w: b.w, h }; }
+    const w = b.h * A;
+    return { x: b.x - (w - b.w) / 2, y: b.y, w, h: b.h };
+  }
   function setViewBox() {
-    const v = viewFor(cur);
-    if (v === VIEW) return;
+    let v = viewFor(cur);
+    const fx = fxOn() && !ed.on && !!cur;
+    if (fx) v = fitBox(v === VB ? playBox(cur) : v);
     VIEW = v;
-    svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
-    svg.classList.toggle('zoomed', v !== VB);
-    placeRound(v);
+    svg.setAttribute('viewBox', [v.x, v.y, v.w, v.h].map((n) => +n.toFixed(2)).join(' '));
+    svg.classList.toggle('zoomed', v.w * v.h < VB.w * VB.h * 0.6);
+    if (!fx) { placeRound(v); return; }
+    for (const id of ['b-check', 'b-show', 'b-reset', 'b-hint']) { $(id).style.left = ''; $(id).style.top = ''; }   // the row under the field
+    svg.parentNode.classList.remove('lead-view');
   }
   // The round buttons sit in foul ground on both sides of home. Spots are in feet on the field
   // (x, y up from home), so they follow the view: the whole field, the infield, or a lead close-up.
@@ -1723,7 +1867,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     el('use', { href: '#bandit', class: 'head', x: -hw / 2, y: -hh * 0.62, width: hw, height: hh }, fig);
     const tw = S.F * (text.length > 1 ? 2.1 : 1.5), th = S.F * 1.2, ty = S.R * 0.55;
     el('rect', { class: 'tag', x: -tw / 2, y: ty, width: tw, height: th, rx: th / 2, 'stroke-width': S.u * 0.9 }, fig);
-    const t = el('text', { 'font-size': S.F * 0.92, y: ty + th / 2 + S.u * 0.3 }, fig); t.textContent = text;
+    const t = el('text', { class: 'tagt', 'font-size': S.F * 0.92, y: ty + th / 2 + S.u * 0.3 }, fig); t.textContent = text;
     if (st.selected === key) g.classList.add('sel');
     return g;
   }
@@ -2329,6 +2473,10 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     }
     $('b-check').classList.toggle('long', $('b-check').textContent.length > 8);
     if (g) $('tpick').hidden = true;
+    const gp = fxOn() && g && game.phase === 'start' && !game.unit;   // player view: Play ball asks Half test or Full test
+    if (gp && $('gpick').hidden) { $('gpick').hidden = false; renderGpick(); }
+    if (!gp) $('gpick').hidden = true;
+    applySheet();
     renderFrcap();
   }
   function openGame() {
@@ -2650,12 +2798,13 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     return 'Official rules only (leadoffs)';
   }
 
-  function renderEmpty() { bugEl.innerHTML = ''; panel.innerHTML = '<p class="empty">No plays match these filters. Try another topic, level or rule set.</p>'; ['g-trails', 'g-zone', 'g-ghosts', 'g-ball', 'g-runners', 'g-tokens', 'g-labels', 'g-edit'].forEach((g) => { $(g).innerHTML = ''; }); $('count').textContent = ''; }
+  function renderEmpty() { if (fxOn()) setTimeout(() => layoutFx(false)); bugEl.innerHTML = ''; panel.innerHTML = '<p class="empty">No plays match these filters. Try another topic, level or rule set.</p>'; ['g-trails', 'g-zone', 'g-ghosts', 'g-ball', 'g-runners', 'g-tokens', 'g-labels', 'g-edit'].forEach((g) => { $(g).innerHTML = ''; }); $('count').textContent = ''; }
 
   // the score bug sits at the top of the play card; screens that are not a play leave it out
   function renderPanel() {
     renderPanelBody();
     const onPlay = cur && !ed.on && !(lk.review && coachView()) && !(syl.on && !game.on) && !(game.on && (game.phase === 'start' || game.phase === 'over'));
+    if (fxOn()) { layoutFx(onPlay); return; }
     if (!onPlay) { bugEl.remove(); return; }
     const eb = panel.querySelector('.eyebrow');
     if (eb) eb.before(bugEl); else panel.prepend(bugEl);
@@ -2704,10 +2853,10 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     }
 
     if (st.hint) {
-      if (mode === 'runner') h += `<div><h3>Hint</h3><p>${esc(s.key_teaching_points?.[0] || '')}</p></div>`;
-      else if (asPos) { const f = s.fielders.find((x) => x.position === asPos); h += `<div><h3>Hint: your job</h3><p>${esc(f?.responsibility || '')}</p></div>`; }
-      else if (st.keys) h += `<div><h3>Hint: the key players</h3><ul>${st.keys.map((p) => { const f = s.fielders.find((x) => x.position === p); return f ? `<li><b>${p}:</b> ${esc(f.responsibility)}</li>` : ''; }).join('')}</ul></div>`;
-      else h += `<div><h3>Hint: everyone's job</h3><ul>${ORDER.map((p) => { const f = s.fielders.find((x) => x.position === p); return f ? `<li><b>${p}:</b> ${esc(f.responsibility)}</li>` : ''; }).join('')}</ul></div>`;
+      if (mode === 'runner') h += `<div class="hintbox"><h3>Hint</h3><p>${esc(s.key_teaching_points?.[0] || '')}</p></div>`;
+      else if (asPos) { const f = s.fielders.find((x) => x.position === asPos); h += `<div class="hintbox"><h3>Hint: your job</h3><p>${esc(f?.responsibility || '')}</p></div>`; }
+      else if (st.keys) h += `<div class="hintbox"><h3>Hint: the key players</h3><ul>${st.keys.map((p) => { const f = s.fielders.find((x) => x.position === p); return f ? `<li><b>${p}:</b> ${esc(f.responsibility)}</li>` : ''; }).join('')}</ul></div>`;
+      else h += `<div class="hintbox"><h3>Hint: everyone's job</h3><ul>${ORDER.map((p) => { const f = s.fielders.find((x) => x.position === p); return f ? `<li><b>${p}:</b> ${esc(f.responsibility)}</li>` : ''; }).join('')}</ul></div>`;
     }
 
     if (st.checked || st.revealed) h += resultsHtml();
@@ -2950,7 +3099,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
   svg.addEventListener('focusin', (e) => { const g = e.target.closest && e.target.closest('.tok'); if (g && !g.classList.contains('locked')) select(g.dataset.key); });
 
   // ---------- controls ----------
-  $('b-check').addEventListener('click', () => { if (!st.wait) check(); });
+  $('b-check').addEventListener('click', () => { if (!st.wait) { sheetOpen = !game.on; check(); } });   // in practice the answer card comes up
   // coach view: change which players a play grades in tests
   panel.addEventListener('click', (e) => {
     const b = e.target.closest('[data-key-pos]'); if (!b || !coachView() || !cur) return;
@@ -2963,7 +3112,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
   });
   $('b-edit').addEventListener('click', () => setEdit(!ed.on));
   $('b-show').addEventListener('click', showAnswer);
-  $('b-reset').addEventListener('click', () => { st.checked = false; st.revealed = false; st.results = null; st.selected = null; st.animating++; resetPositions(); renderAll(); });
+  $('b-reset').addEventListener('click', () => { sheetOpen = false; st.checked = false; st.revealed = false; st.results = null; st.selected = null; st.animating++; resetPositions(); renderAll(); });
   $('b-hint').addEventListener('click', () => { st.hint = !st.hint; $('b-hint').setAttribute('aria-pressed', String(st.hint)); renderPanel(); });
   $('b-prev').addEventListener('click', () => { const i = list.indexOf(cur); if (list.length) load(list[(i - 1 + list.length) % list.length].id); });
   $('b-next').addEventListener('click', () => { const i = list.indexOf(cur); if (list.length) load(list[(i + 1) % list.length].id); });
@@ -2976,9 +3125,148 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     applyFilters(cur?.id);
   });
   ['f-topic', 'f-level'].forEach((id) => $(id).addEventListener('change', () => applyFilters(cur?.id)));
+  // ---------- player view: top card, answer sheet, Play ball choice, menu ----------
+  function fxOn() { return document.body.classList.contains('fx'); }
+  let sheetOpen = false, pickerClosable = false, boxCache = null;
+  function layoutFx(onPlay) {
+    panel.classList.toggle('onplay', !!onPlay);
+    const ask = $('tc-ask');
+    ask.innerHTML = '';
+    if (onPlay) {
+      const s = cur, ft = flightOf(s).type, i = list.indexOf(s);
+      const where = game.on
+        ? `<span><b>Play ${Math.min(game.i + 1, game.deck.length)}</b> of ${game.deck.length}</span><span><b>${pts1(game.points)}</b> pts</span>${game.clock && game.phase === 'play' ? `<span class="gclk" id="g-clock-left">${fmtClock(game.deadline - performance.now())}</span>` : ''}`
+        : `<span>${esc(s.topic_name)}</span>${i >= 0 ? `<span>${i + 1} of ${list.length}</span>` : ''}`;
+      $('tc-main').innerHTML = `<div class="tc-sub">${where}${FLIGHT_WORD[ft] ? `<i class="ftag ftag-${esc(ft)}">${FLIGHT_WORD[ft]}</i>` : ''}</div><h2>${esc(s.title)}</h2>`;
+      $('tc-bug').appendChild(bugEl);
+      panel.querySelector(':scope > .gbar')?.remove();
+      // before Check, what the player needs while dragging goes up top: the instruction, a question, the hint
+      if (!st.checked && !st.revealed) for (const n of panel.querySelectorAll(':scope > .task, :scope > .q, :scope > .hintbox')) ask.appendChild(n);
+      else panel.querySelector(':scope > .task')?.remove();   // the instruction has done its job
+    } else {
+      $('tc-main').innerHTML = `<h2>${game.on ? (game.unit ? 'Test' : 'Play ball') : syl.on ? 'Syllabus' : 'Where Do I Go?'}</h2>`;
+      bugEl.remove();
+      if (syl.on && !game.on) panel.insertAdjacentHTML('afterbegin', '<div class="sheet-head"><button class="btn" type="button" data-fx="close">&#x2039; Back to the field</button></div>');
+    }
+    applySheet();
+  }
+  // The answer card: hidden while you play, a bar after Check (Details, Next), open over the field
+  // when asked. Screens that are not a play (syllabus, final score) take the whole field.
+  function applySheet() {
+    if (!fxOn()) return;
+    const onPlay = panel.classList.contains('onplay') && !!cur;
+    let mode = 'none';
+    if (!onPlay) mode = !cur || !(game.on && game.phase === 'start') ? 'full' : 'none';
+    else if (game.on) mode = game.phase === 'done' ? 'bar' : 'none';
+    else if (st.checked || st.revealed || (isFrames(cur) && frDone())) mode = 'bar';
+    if (mode === 'bar' && sheetOpen) mode = 'open';
+    for (const m of ['none', 'bar', 'open', 'full']) document.body.classList.toggle('sheet-' + m, m === mode);
+    const bar = $('sheetbar');
+    if (mode !== 'bar' && mode !== 'open') { bar.innerHTML = ''; return; }
+    let txt = '<b>Play notes</b>', cls = '';
+    if (game.on && game.last) { txt = `<b>+${pts1(game.last.pts)}</b>${esc(game.last.detail || '')}`; cls = game.last.kind === 'run' ? 'ok' : game.last.kind === 'out' ? 'no' : ''; }
+    else if (st.checked && st.results) {
+      const v = Object.values(st.results), ok = v.filter((r) => r.ok).length, all = ok === v.length;
+      txt = modeOf(cur) === 'runner' ? (all ? '<b>Safe</b>right spot' : '<b>Not yet</b>see the dashed circle') : `<b>${ok} of ${v.length}</b>in the right spot`;
+      cls = all ? 'ok' : 'no';
+    } else if (st.revealed) txt = "<b>Here's the play</b>";
+    const nextTxt = game.on && game.i + 1 >= game.deck.length ? 'See your score' : 'Next play';
+    bar.innerHTML = `<span class="sb-txt ${cls}">${txt}</span><button class="btn" type="button" data-sb="toggle" aria-expanded="${mode === 'open'}">${mode === 'open' ? 'Hide' : 'Details'}</button><button class="btn primary" type="button" data-sb="next">${nextTxt} &#x203A;</button>`;
+  }
+  $('sheetbar').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sb]');
+    if (!b) return;
+    if (b.dataset.sb === 'toggle') { sheetOpen = !sheetOpen; applySheet(); if (sheetOpen) panel.scrollTop = 0; return; }
+    if (game.on) nextPlay(); else $('b-next').click();
+  });
+  panel.addEventListener('click', (e) => { if (e.target.closest('[data-fx="close"]')) closeSyllabus(); });
+
+  // Play ball: half the topic's plays or all of them.
+  function renderGpick() {
+    const tp = $('f-topic').value, box = $('gpick-body');
+    if (!tp) {
+      box.innerHTML = `<p class="gp-sub">A game is one topic. Pick one.</p><div class="tpick-grid">${units().map((u) => `<button type="button" data-gtopic="${esc(u.folder)}"><b>${esc(u.name)}</b></button>`).join('')}</div>
+        <div class="gp-foot"><button class="btn" type="button" data-gp="cancel">Cancel</button></div>`;
+    } else {
+      const pool = gamePlays().length, half = Math.max(1, Math.ceil(pool / 2));
+      const name = (units().find((u) => u.folder === tp) || {}).name || '';
+      box.innerHTML = `<p class="gp-sub">${esc(name)}</p>
+        <div class="gp-choices"><button type="button" data-glen="${half}"${pool ? '' : ' disabled'}><b>Half test</b><span>${half} play${half === 1 ? '' : 's'}</span></button><button type="button" data-glen="${pool}"${pool ? '' : ' disabled'}><b>Full test</b><span>${pool} play${pool === 1 ? '' : 's'}</span></button></div>
+        <p class="gp-rules">Get the players with a red ring where they belong. One move each: once you let go of a player, he stays there.</p>
+        <label class="gp-clock"><input type="checkbox" id="gp-clock"${game.clock ? ' checked' : ''}> Beat the clock (${CLOCK_FIELDERS} seconds a play)</label>
+        <div class="gp-foot"><button class="lk-x" type="button" data-gtopic="">Change topic</button><button class="btn" type="button" data-gp="cancel">Cancel</button></div>`;
+    }
+    $('gpick').querySelector('.tpick-card').focus({ preventScroll: true });
+  }
+  $('gpick').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-gtopic]');
+    if (t) { $('f-topic').value = t.dataset.gtopic; applyFilters(); renderGpick(); return; }
+    const l = e.target.closest('[data-glen]');
+    if (l) { game.rounds = +l.dataset.glen; $('gpick').hidden = true; beginGame(game.rounds); return; }
+    if (e.target.closest('[data-gp="cancel"]')) { $('gpick').hidden = true; endGame(); }
+  });
+  $('gpick').addEventListener('change', (e) => { if (e.target.id === 'gp-clock') game.clock = e.target.checked; });
+  $('gpick').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('gpick').hidden = true; endGame(); } });
+
+  // The menu (top right): what the old header and buttons did.
+  let noLabels = false;
+  try { noLabels = localStorage.getItem('wdig-labels') === 'off'; } catch (e) { /* storage blocked */ }
+  document.body.classList.toggle('nolabels', noLabels);
+  function menuHtml() {
+    const g = game.on, it = [];
+    const item = (a, t, on) => `<button type="button" role="${on === undefined ? 'menuitem' : 'menuitemcheckbox'}" data-m="${a}"${on === undefined ? '' : ` aria-checked="${!!on}"`}>${t}</button>`;
+    if (g) {
+      it.push(item('end', game.unit ? 'Quit test' : 'End game'));
+      if (game.phase === 'play' || game.phase === 'done') it.push(item('again', game.unit ? 'Start the test over' : 'Start the game over'));
+    } else {
+      it.push(item('topic', 'Change topic'), item('game', 'Play ball'), item('syl', syl.on ? 'Close the syllabus' : 'Syllabus'));
+      if (cur && list.length > 1) it.push('<hr>', item('prev', 'Previous play'), item('next', 'Skip to the next play'), item('restart', 'Start this topic over'));
+    }
+    if (cur && !reduceMotion && flightPlan(cur).length && !(g && game.phase === 'start')) it.push(item('replay', 'Replay the ball'));
+    it.push('<hr>');
+    if (!g) it.push('<div class="mh">Play as</div>', item('as-key', 'Key players', keyPick && !asPos), item('as-all', 'Whole team', !keyPick && !asPos), '<hr>');
+    it.push(item('labels', 'Position labels', !noLabels));
+    if (!g) it.push(item('coach', 'Coach view'));
+    return it.join('');
+  }
+  function setMenu(open) {
+    const m = $('menu');
+    if (open) m.innerHTML = menuHtml();
+    m.hidden = !open;
+    $('b-menu').setAttribute('aria-expanded', String(!!open));
+    if (open) m.querySelector('button')?.focus({ preventScroll: true });
+  }
+  $('b-menu').addEventListener('click', (e) => { e.stopPropagation(); setMenu($('menu').hidden); });
+  document.addEventListener('click', (e) => { if (!$('menu').hidden && !e.target.closest('#menu')) setMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('menu').hidden) { setMenu(false); $('b-menu').focus(); } });
+  $('menu').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-m]');
+    if (!b) return;
+    const a = b.dataset.m;
+    if (a === 'labels') {
+      noLabels = !noLabels; document.body.classList.toggle('nolabels', noLabels); b.setAttribute('aria-checked', String(!noLabels));
+      try { localStorage.setItem('wdig-labels', noLabels ? 'off' : 'on'); } catch (err) { /* storage blocked */ }
+      return;
+    }
+    setMenu(false);
+    if (a === 'topic') openPicker(true);
+    else if (a === 'game') openGame();
+    else if (a === 'syl') $('b-syl').click();
+    else if (a === 'prev') $('b-prev').click();
+    else if (a === 'next') $('b-next').click();
+    else if (a === 'restart') { tipPlay = null; if (list.length) load(list[0].id); }
+    else if (a === 'replay') flyBall();
+    else if (a === 'as-key' || a === 'as-all') { const v = a === 'as-key' ? 'key' : ''; if ($('f-as').value !== v || asPos) { $('f-as').value = v; $('f-as').dispatchEvent(new Event('change')); } }
+    else if (a === 'end') endGame();
+    else if (a === 'again') beginGame(game.unit ? Math.min(TEST_LEN, list.length) : game.rounds);
+    else if (a === 'coach') setView('coach');
+  });
+
   // ---------- topic picker ----------
   // Shown over the field when the trainer opens (not for a link to one play, and a test closes it).
-  function openPicker() {
+  function openPicker(closable) {
+    pickerClosable = !!closable;
+    $('tpick-x').hidden = !pickerClosable;
     const n = (tp) => ALL.filter((s) => (!tp || s.topic_folder === tp) && rulesMatch(s, rules)).length;
     $('tpick-grid').innerHTML = units().map((u) => `<button type="button" data-topic="${esc(u.folder)}"><b>${esc(u.name)}</b><span>${n(u.folder)} plays</span></button>`).join('')
       + `<button type="button" class="all" data-topic=""><b>All topics</b><span>${n('')} plays</span></button>`;
@@ -2994,7 +3282,8 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     if (syl.on) closeSyllabus();
     applyFilters();
   });
-  $('tpick').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('tpick').hidden = true; svg.focus?.(); } });
+  $('tpick').addEventListener('keydown', (e) => { if (e.key === 'Escape' && pickerClosable) { $('tpick').hidden = true; svg.focus?.(); } });
+  $('tpick-x').addEventListener('click', () => { $('tpick').hidden = true; });
   setRules(rules);
   $('f-rules').addEventListener('click', (e) => { const b = e.target.closest('[data-rules]'); if (!b || b.disabled || b.dataset.rules === rules) return; setRules(b.dataset.rules); applyFilters(cur?.id); });
   $('b-replay').addEventListener('click', () => flyBall());
