@@ -538,6 +538,12 @@ body.fx #panel .score b { font-size: 34px; }
 body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
 @media (prefers-reduced-motion: no-preference) { body.fx.sheet-open #panel { animation: sheet-up .2s ease-out; } }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+.okrow { display: flex; flex-wrap: wrap; gap: 6px; }
+.okb { flex: 1 1 0; min-width: 50px; max-width: 92px; display: grid; place-items: center; gap: 3px; padding: 8px 4px 7px; border-radius: 10px; border: 1px solid var(--good); background: var(--good-soft); color: var(--ink); cursor: pointer; }
+.okb i { font-style: normal; font-weight: 700; font-size: 24px; line-height: 1; color: var(--good); }
+.okb b { font-family: var(--font-display); font-weight: 700; font-size: 15px; letter-spacing: .03em; line-height: 1; }
+.okb.sel { outline: 2px solid var(--pole); outline-offset: 1px; }
+.miss-h { margin-top: 12px !important; }
 </style>
 
 <header class="bar">
@@ -2117,7 +2123,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   function select(key) {
     st.selected = key;
     $('g-tokens').querySelectorAll('.tok').forEach((g) => g.classList.toggle('sel', g.dataset.key === key));
-    panel.querySelectorAll('.jobs li').forEach((li) => li.classList.toggle('sel', li.dataset.key === key));
+    panel.querySelectorAll('.jobs li, .okrow .okb').forEach((li) => li.classList.toggle('sel', li.dataset.key === key));
     showLabel(key);
   }
 
@@ -2893,7 +2899,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
         if (game.on || btn.dataset.catch === s.fielder_who_catches) runBallFielder(false);
       });
     });
-    panel.querySelectorAll('.jobs li').forEach((li) => li.addEventListener('click', () => select(li.dataset.key)));
+    panel.querySelectorAll('.jobs li, .okrow .okb').forEach((li) => li.addEventListener('click', () => { dropSheet(); select(li.dataset.key); }));   // player view: the card drops so you see him
   }
 
   function resultsHtml() {
@@ -2919,7 +2925,12 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
       }
     }
     const slim = view !== 'coach', mineOnly = slim && mine.length > 0 && mode !== 'runner' && rows.length > mine.length;
-    if (mineOnly) h += `<div><h3>${asPos ? 'Your job' : 'The key players'}</h3><ul class="jobs">${rows.slice(0, mine.length).join('')}</ul></div>`;
+    // Player view after Check: a player in the right spot is a green check badge; only the ones out of place keep their job
+    const graded = mode === 'runner' || !st.checked || !st.results ? [] : (mineOnly ? mine : [...mine, ...ORDER.filter((x) => !mine.includes(x))]).filter((p) => s.fielders.some((x) => x.position === p));
+    if (slim && graded.length && graded.every((p, i) => rows[i] && rows[i].includes(`data-key="${esc(p)}"`))) {
+      const ok = graded.filter((p) => st.results[p]?.ok), miss = graded.map((p, i) => (st.results[p]?.ok ? '' : rows[i])).filter(Boolean);
+      h += `<div><h3>${mineOnly ? (asPos ? 'Your job' : 'The key players') : 'Every player'}</h3>${ok.length ? `<div class="okrow">${ok.map((p) => `<button type="button" class="okb" data-key="${esc(p)}" aria-label="${esc(p)}: right spot"><i aria-hidden="true">\u2713</i><b>${esc(p)}</b></button>`).join('')}</div>` : ''}${miss.length ? `<h3 class="miss-h">Out of place</h3><ul class="jobs">${miss.join('')}</ul>` : ''}</div>`;
+    } else if (mineOnly) h += `<div><h3>${asPos ? 'Your job' : 'The key players'}</h3><ul class="jobs">${rows.slice(0, mine.length).join('')}</ul></div>`;
     else h += `<div><h3>${mode === 'runner' ? 'Where you go' : asPos ? 'Your job, then everyone else\'s' : st.keys ? 'The key players, then everyone else' : 'Every player\'s job'}</h3><ul class="jobs">${rows.join('')}</ul></div>`;
     h += `<div class="decision"><h3>The right call</h3><p>${esc(s.correct_decision)}</p></div>`;
     const playLinks = linksFor(s, '');
@@ -3111,7 +3122,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     load(cur.id, true);
   });
   $('b-edit').addEventListener('click', () => setEdit(!ed.on));
-  $('b-show').addEventListener('click', showAnswer);
+  $('b-show').addEventListener('click', () => { sheetOpen = false; showAnswer(); });   // the answer card drops to its bar so the field shows
   $('b-reset').addEventListener('click', () => { sheetOpen = false; st.checked = false; st.revealed = false; st.results = null; st.selected = null; st.animating++; resetPositions(); renderAll(); });
   $('b-hint').addEventListener('click', () => { st.hint = !st.hint; $('b-hint').setAttribute('aria-pressed', String(st.hint)); renderPanel(); });
   $('b-prev').addEventListener('click', () => { const i = list.indexOf(cur); if (list.length) load(list[(i - 1 + list.length) % list.length].id); });
@@ -3173,6 +3184,9 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     const nextTxt = game.on && game.i + 1 >= game.deck.length ? 'See your score' : 'Next play';
     bar.innerHTML = `<span class="sb-txt ${cls}">${txt}</span><button class="btn" type="button" data-sb="toggle" aria-expanded="${mode === 'open'}">${mode === 'open' ? 'Hide' : 'Details'}</button><button class="btn primary" type="button" data-sb="next">${nextTxt} &#x203A;</button>`;
   }
+  // Tapping the field (or a player's row in the card) drops the open card to its bar.
+  function dropSheet() { if (fxOn() && sheetOpen) { sheetOpen = false; applySheet(); } }
+  svg.addEventListener('pointerdown', dropSheet, true);
   $('sheetbar').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sb]');
     if (!b) return;
