@@ -482,11 +482,14 @@ body.fx .stage { width: 100%; flex: 1 1 auto; min-height: 0; gap: 0; align-items
 body.fx .topcard { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 7px 10px; position: relative; z-index: 8; padding: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px)); background: var(--surface) linear-gradient(90deg, var(--bandit-red), var(--bandit-sky)) bottom / 100% 3px no-repeat; }
 .tc-main { min-width: 0; display: grid; gap: 3px; }
 .tc-main h2 { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.05; margin: 0; text-wrap: balance; }
+.tc-note { margin: 1px 0 0; font-size: 13.5px; line-height: 1.3; color: var(--ink); opacity: .88; }
 .tc-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; font-size: 12px; color: var(--muted); }
 .tc-sub b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .tc-sub .ftag { font-size: 10px; padding: 1px 6px; }
 .tc-sub .gclk { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .tc-sub .gclk.low { color: var(--bad); }
+.tc-skip { margin-left: auto; min-height: 30px; padding: 3px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 13px; cursor: pointer; }
+.tc-skip:hover { border-color: var(--bandit-sky); }
 .tc-bug .bugbox { margin: 0; font-size: 10.5px; }
 .tc-bug .b-fam { display: none; }
 .tc-menu { width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); display: grid; place-content: center; gap: 4px; cursor: pointer; padding: 0; }
@@ -530,7 +533,7 @@ body.fx.sheet-none .sheetbar, body.fx.sheet-full .sheetbar { display: none; }
 body.fx #panel { position: absolute; left: 0; right: 0; bottom: calc(var(--rowh) + var(--sbh)); max-height: calc(62% - var(--sbh)); overflow: auto; overscroll-behavior: contain; z-index: 4; border-radius: 14px 14px 0 0; border-bottom: 0; padding: 14px 16px 18px; gap: 12px; box-shadow: 0 -12px 30px rgba(0, 0, 0, .5); }
 body.fx.sheet-none #panel, body.fx.sheet-bar #panel { display: none; }
 body.fx.sheet-full #panel { top: 0; bottom: 0; max-height: none; border-radius: 0; border: 0; z-index: 7; box-shadow: none; }
-body.fx #panel.onplay > .eyebrow, body.fx #panel.onplay > h2 { display: none; }
+body.fx #panel.onplay > .eyebrow, body.fx #panel.onplay > h2, body.fx #panel.onplay > .sit { display: none; }
 body.fx #panel > .gres { order: -2; }
 body.fx #panel > div:has(> .score) { order: -1; }
 body.fx #panel .score b { font-size: 34px; }
@@ -1363,7 +1366,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     if (!list.includes(s)) { $('f-topic').value = s.topic_folder; $('f-level').value = ''; if (!rulesMatch(s, rules)) setRules(rules === 'll' ? 'obr' : 'll'); applyFilters(s.id); return; }
     $('f-play').value = s.id;
     if (!fromHash && location.hash.slice(1) !== s.id) location.hash = s.id;
-    st.checked = false; st.revealed = false; st.selected = null; st.hint = false; st.results = null; st.picks = []; st.animating++;
+    st.checked = false; st.revealed = false; st.selected = null; st.hint = false; st.results = null; st.kept = null; st.picks = []; st.animating++;
     lk.form = null; lk.review = false; syl.on = false; sheetOpen = false;
     $('b-hint').setAttribute('aria-pressed', 'false');
     st.keys = keyOn() && modeOf(s) === 'fielders' ? pickKeys(s) : null;
@@ -2256,6 +2259,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     if (!cur) return;
     if (isFrames(cur)) { frShow(); return; }
     lk.review = false; syl.on = false;
+    st.kept = st.results || (st.revealed ? st.kept : null);   // the card still shows who was right after Show me
     st.revealed = true; st.checked = false; st.results = null;
     const token = ++st.animating;
     const mode = modeOf(cur);
@@ -2328,7 +2332,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   const saveBest = () => { try { localStorage.setItem('wdig-game', JSON.stringify({ byLength: best })); } catch (e) { /* storage blocked */ } };
   let editAllowed = false;
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const pts1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+  const pts1 = (v) => (Math.floor(v * 10 + 1e-6) / 10).toFixed(1);   // rounded down, so a score never shows a pass it isn't (7.95 reads 7.9, not 8.0)
 
   function stopClock() { clearInterval(game.timer); game.timer = null; }
   function fmtClock(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return `0:${String(t).padStart(2, '0')}`; }
@@ -2439,8 +2443,8 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
       detail = all ? `All ${res.length} fielders in the right spot, plus the 0.1 bonus.` : `${ok} of ${res.length} fielders in the right spot.`;
     }
     if (timeUp) detail += ' The clock ran out.';
-    game.points = Math.round((game.points + got) * 1000) / 1000;   // shown to one decimal (pts1)
-    game.possible = Math.round((game.possible + max) * 1000) / 1000;
+    game.points += got;   // exact: three thirds make a whole point (shown with pts1)
+    game.possible += max;
     const kind = got >= max - 1e-9 ? 'run' : got > 0 ? 'strike' : 'out';
     game.last = { kind, pts: got, detail };
     game.log.push({ title: s.title, pts: got, max });
@@ -2903,7 +2907,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   }
 
   function resultsHtml() {
-    const s = cur, mode = modeOf(s);
+    const s = cur, mode = modeOf(s), R = st.results || (st.revealed ? st.kept : null);   // after Show me: the last check's results
     let h = '';
     if (st.checked && st.results) {
       const vals = Object.values(st.results), okN = vals.filter((r) => r.ok).length;
@@ -2916,19 +2920,19 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
     }
     const rows = [], mine = asPos ? [asPos] : st.keys || [];
     if (mode === 'runner') {
-      const r = st.results?.__runner;
+      const r = R?.__runner;
       rows.push(jobRow('__runner', s.runner_start.runner, s.runner_target.label, s.runners_movement?.find((m) => m.runner === s.runner_start.runner)?.note || '', r));
     } else {
       for (const p of [...mine, ...ORDER.filter((x) => !mine.includes(x))]) {
         const f = s.fielders.find((x) => x.position === p);
-        if (f) rows.push(jobRow(p, p, f.target.label, f.responsibility, st.results?.[p], linksHtml(linksFor(s, p)) + (coachView() ? linkAddHtml(p) : '')));
+        if (f) rows.push(jobRow(p, p, f.target.label, f.responsibility, R?.[p], linksHtml(linksFor(s, p)) + (coachView() ? linkAddHtml(p) : '')));
       }
     }
     const slim = view !== 'coach', mineOnly = slim && mine.length > 0 && mode !== 'runner' && rows.length > mine.length;
     // Player view after Check: a player in the right spot is a green check badge; only the ones out of place keep their job
-    const graded = mode === 'runner' || !st.checked || !st.results ? [] : (mineOnly ? mine : [...mine, ...ORDER.filter((x) => !mine.includes(x))]).filter((p) => s.fielders.some((x) => x.position === p));
+    const graded = mode === 'runner' || !R ? [] : (mineOnly ? mine : [...mine, ...ORDER.filter((x) => !mine.includes(x))]).filter((p) => s.fielders.some((x) => x.position === p));
     if (slim && graded.length && graded.every((p, i) => rows[i] && rows[i].includes(`data-key="${esc(p)}"`))) {
-      const ok = graded.filter((p) => st.results[p]?.ok), miss = graded.map((p, i) => (st.results[p]?.ok ? '' : rows[i])).filter(Boolean);
+      const ok = graded.filter((p) => R[p]?.ok), miss = graded.map((p, i) => (R[p]?.ok ? '' : rows[i])).filter(Boolean);
       h += `<div><h3>${mineOnly ? (asPos ? 'Your job' : 'The key players') : 'Every player'}</h3>${ok.length ? `<div class="okrow">${ok.map((p) => `<button type="button" class="okb" data-key="${esc(p)}" aria-label="${esc(p)}: right spot"><i aria-hidden="true">\u2713</i><b>${esc(p)}</b></button>`).join('')}</div>` : ''}${miss.length ? `<h3 class="miss-h">Out of place</h3><ul class="jobs">${miss.join('')}</ul>` : ''}</div>`;
     } else if (mineOnly) h += `<div><h3>${asPos ? 'Your job' : 'The key players'}</h3><ul class="jobs">${rows.slice(0, mine.length).join('')}</ul></div>`;
     else h += `<div><h3>${mode === 'runner' ? 'Where you go' : asPos ? 'Your job, then everyone else\'s' : st.keys ? 'The key players, then everyone else' : 'Every player\'s job'}</h3><ul class="jobs">${rows.join('')}</ul></div>`;
@@ -3147,8 +3151,9 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
       const s = cur, ft = flightOf(s).type, i = list.indexOf(s);
       const where = game.on
         ? `<span><b>Play ${Math.min(game.i + 1, game.deck.length)}</b> of ${game.deck.length}</span><span><b>${pts1(game.points)}</b> pts</span>${game.clock && game.phase === 'play' ? `<span class="gclk" id="g-clock-left">${fmtClock(game.deadline - performance.now())}</span>` : ''}`
-        : `<span>${esc(s.topic_name)}</span>${i >= 0 ? `<span>${i + 1} of ${list.length}</span>` : ''}`;
-      $('tc-main').innerHTML = `<div class="tc-sub">${where}${FLIGHT_WORD[ft] ? `<i class="ftag ftag-${esc(ft)}">${FLIGHT_WORD[ft]}</i>` : ''}</div><h2>${esc(s.title)}</h2>`;
+        : `<span>${esc(s.topic_name)}</span>${i >= 0 ? `<span>${i + 1} of ${list.length}</span>` : ''}${list.length > 1 ? '<button class="tc-skip" type="button" data-fx="skip">Skip &#x203A;</button>' : ''}`;   // free play: move on without answering
+      const note = s.situation.player_note || s.trigger.why || '';   // the fact the answer turns on ("the runner on second will try to score")
+      $('tc-main').innerHTML = `<div class="tc-sub">${where}${FLIGHT_WORD[ft] ? `<i class="ftag ftag-${esc(ft)}">${FLIGHT_WORD[ft]}</i>` : ''}</div><h2>${esc(s.title)}</h2>${note ? `<p class="tc-note">${esc(note)}</p>` : ''}`;
       $('tc-bug').appendChild(bugEl);
       panel.querySelector(':scope > .gbar')?.remove();
       // before Check, what the player needs while dragging goes up top: the instruction, a question, the hint
@@ -3187,6 +3192,7 @@ body.nolabels .tok .tag, body.nolabels .tok .tagt { display: none; }
   // Tapping the field (or a player's row in the card) drops the open card to its bar.
   function dropSheet() { if (fxOn() && sheetOpen) { sheetOpen = false; applySheet(); } }
   svg.addEventListener('pointerdown', dropSheet, true);
+  $('topcard').addEventListener('click', (e) => { if (e.target.closest('[data-fx="skip"]') && !game.on) $('b-next').click(); });
   $('sheetbar').addEventListener('click', (e) => {
     const b = e.target.closest('[data-sb]');
     if (!b) return;
