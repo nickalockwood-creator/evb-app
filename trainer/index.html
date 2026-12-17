@@ -1,0 +1,2932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+</head>
+<body>
+<script>
+(() => {
+  // on this computer (static_preview.js) the server is a stand-in at /exec
+  const EXEC = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? '/exec' : 'https://script.google.com/macros/s/AKfycbxZ8kuwfjMcG5Sa0AxH5JGTVigpxvwhv28O5dd5iD4MppW8x35r8I9rq2XyUiNvEyxudQ/exec';
+  const WELCOME = {"club":"EV Bandits","site":"https://evbandits.com/"};
+  const text = (u) => fetch(u, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.text(); });
+  // text/plain keeps the browser from asking Google's permission first (which Apps Script does not answer)
+  const post = (fn, arg) => fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, arg: arg || {} }), redirect: 'follow', credentials: 'omit', cache: 'no-store' })
+    .then((r) => { if (!r.ok) throw new Error('The trainer could not answer (' + r.status + ').'); return r.json(); })
+    .then((o) => { if (o && o.fail) throw new Error(o.error || 'The trainer could not answer.'); return o; });
+  const api = {
+    apiScenarios: () => text('scenarios.json'), apiLinks: () => text('links.json'), apiBaked: () => text('baked.json'),
+    apiWelcome: async () => WELCOME,
+  };
+  for (const fn of ['apiHandoff', 'apiSignIn', 'apiSignOut', 'apiSaveAttempt']) api[fn] = (arg) => post(fn, arg);
+  const runner = (ok, fail) => new Proxy({}, { get: (_, name) => {
+    if (name === 'withSuccessHandler') return (f) => runner(f, fail);
+    if (name === 'withFailureHandler') return (f) => runner(ok, f);
+    return (arg) => { Promise.resolve().then(() => api[name](arg)).then((v) => ok && ok(v), (e) => fail && fail(e)); };
+  } });
+  // the signed link: read once, then taken out of the address
+  const parameter = {};
+  const take = (s) => new URLSearchParams(s).forEach((v, k) => { if (k === 'h' || k === 'u') parameter[k] = v; });
+  take(location.search);
+  if (/^#(h|u)=/.test(location.hash)) take(location.hash.slice(1));
+  let hash = /^#(h|u)=/.test(location.hash) ? '' : location.hash.slice(1);
+  if (parameter.h || parameter.u) { try { history.replaceState(null, '', location.pathname + (hash ? '#' + hash : '')); } catch (e) { /* the used link stays in the address; it works once */ } }
+  window.google = { script: {
+    run: runner(null, null),
+    url: { getLocation: (f) => setTimeout(() => f({ parameter, hash }), 0) },
+    history: { replace: () => {} },      // the link is already out of the address
+  } };
+})();
+</script>
+<title>Where Do I Go?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: the field is the stage (left, as big as the screen allows); the play card sits beside it and stacks under it on phones. */
+:root {
+  --bg: #edf1ea; --surface: #ffffff; --surface-2: #f4f7f1; --ink: #17211a; --muted: #56655a; --line: #d3dbcd;
+  --accent: #1b4b8a; --accent-ink: #ffffff; --pole: #e9ad1c;
+  --good: #1f8247; --good-soft: #ddf1e3; --bad: #c2372b; --bad-soft: #f8e1de;
+  --jersey: #1b3d70; --jersey-ink: #ffffff; --road: #e4e4dc; --road-ink: #1b1d1a;
+  --grass: #5c9b4b; --grass-2: #548f45; --grass-foul: #4f8a41; --dirt: #c78c58; --dirt-2: #b97f4d;
+  --chalk: #fbfbf5; --fence: #263329; --track: #ab7a4c; --halo: rgba(14, 24, 16, .78);
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1410; --surface: #151f19; --surface-2: #1b271f; --ink: #e6ece5; --muted: #98a99c; --line: #2a392f;
+  --accent: #6b9be0; --accent-ink: #0a1220; --pole: #f1c04c;
+  --good: #52c27e; --good-soft: #17301f; --bad: #f0705f; --bad-soft: #3a1d19;
+  --jersey: #1d4380; --jersey-ink: #ffffff; --road: #d9dad1; --road-ink: #15170f;
+  --grass: #3f7435; --grass-2: #39692f; --grass-foul: #345f2c; --dirt: #9b6c43; --dirt-2: #8e623b;
+  --chalk: #e8eadf; --fence: #070b08; --track: #7d5836; --halo: rgba(5, 10, 7, .82);
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0d1410; --surface: #151f19; --surface-2: #1b271f; --ink: #e6ece5; --muted: #98a99c; --line: #2a392f;
+  --accent: #6b9be0; --accent-ink: #0a1220; --pole: #f1c04c;
+  --good: #52c27e; --good-soft: #17301f; --bad: #f0705f; --bad-soft: #3a1d19;
+  --jersey: #1d4380; --jersey-ink: #ffffff; --road: #d9dad1; --road-ink: #15170f;
+  --grass: #3f7435; --grass-2: #39692f; --grass-foul: #345f2c; --dirt: #9b6c43; --dirt-2: #8e623b;
+  --chalk: #e8eadf; --fence: #070b08; --track: #7d5836; --halo: rgba(5, 10, 7, .82);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 28px;
+}
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--pole); outline-offset: 2px; }
+
+header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; letter-spacing: .01em; margin: 0; line-height: 1; text-transform: uppercase; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rules { display: flex; flex-direction: column; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); gap: 2px; }
+.rules-seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.rules-seg button { border: 0; background: none; padding: 6px 10px; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; text-transform: none; letter-spacing: 0; }
+.rules-seg button + button { border-left: 1px solid var(--line); }
+.rules-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.rules-seg button:disabled { cursor: default; opacity: .55; }
+.filters label { display: flex; flex-direction: column; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); gap: 2px; }
+select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 14px; max-width: 100%; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 18px; align-items: start; }
+@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.field-wrap { width: min(100%, calc((100vh - 150px) * 1.146)); min-width: min(100%, 320px); position: relative; container-type: inline-size; }
+svg.field { display: block; width: 100%; height: auto; aspect-ratio: 470 / 410; max-width: 100%; border-radius: 10px; background: var(--grass-foul); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.picker { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.picker select { flex: 1 1 240px; min-width: 0; }
+.count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+.tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { padding: 6px 10px; font-size: 13px; }
+.btn[aria-pressed="true"] { background: var(--surface-2); border-color: var(--pole); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); justify-content: center; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.eyebrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); }
+.chip.consensus { border-color: var(--good); color: var(--good); }
+.chip.common { border-color: var(--accent); color: var(--accent); }
+.chip.varies { border-color: var(--pole); color: var(--ink); }
+.card h2 { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.05; margin: 0; text-wrap: balance; }
+.sit { display: flex; gap: 14px; align-items: center; }
+.sit svg { flex: none; }
+.sit .outs { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.sit .notes { color: var(--muted); font-size: 13.5px; }
+.play { border-left: 4px solid var(--pole); padding: 2px 0 2px 12px; }
+.play b { display: block; font-size: 17px; }
+.play span { color: var(--muted); font-size: 13.5px; }
+.task { font-size: 15px; background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
+.card h3 { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .07em; text-transform: uppercase; margin: 0 0 6px; color: var(--muted); }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.card p { margin: 0; }
+
+.q .opts { display: grid; gap: 6px; }
+.q button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+.q button:hover { border-color: var(--muted); }
+.q button.right { border-color: var(--good); background: var(--good-soft); }
+.q button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.q .why { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.q .pos-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.q .pos-row button { font-family: var(--font-display); font-weight: 700; font-size: 18px; min-width: 52px; text-align: center; }
+
+.score { display: flex; align-items: baseline; gap: 8px; }
+.score b { font-family: var(--font-display); font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.score span { color: var(--muted); }
+.score.perfect b { color: var(--good); }
+.jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.jobs li { display: grid; grid-template-columns: 22px 40px minmax(0, 1fr); gap: 2px 8px; align-items: start; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.jobs li:hover, .jobs li.sel { background: var(--surface-2); }
+.jobs .mark { font-weight: 700; }
+.jobs .ok .mark { color: var(--good); }
+.jobs .no .mark { color: var(--bad); }
+.jobs .pos { font-family: var(--font-display); font-weight: 700; font-size: 16px; }
+.jobs .what b { display: block; font-weight: 600; }
+.jobs .what span { color: var(--muted); font-size: 13px; }
+.jobs .off { color: var(--bad); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.jobs .alt { color: var(--good); font-size: 12.5px; }
+.decision { background: var(--good-soft); border-radius: 8px; padding: 10px 12px; }
+.src { font-size: 12.5px; color: var(--muted); }
+.empty { color: var(--muted); }
+
+/* field art */
+.f-foul { fill: var(--grass-foul); } .f-track { fill: var(--track); } .f-g1 { fill: var(--grass); } .f-g2 { fill: var(--grass-2); }
+.f-dirt { fill: var(--dirt); } .f-dirt2 { fill: var(--dirt-2); } .f-chalk { fill: var(--chalk); }
+.f-line { stroke: var(--chalk); fill: none; } .f-fence { stroke: var(--fence); fill: none; }
+.tok { cursor: grab; touch-action: none; }
+.tok.locked { cursor: default; }
+.tok:active { cursor: grabbing; }
+.tok .body { fill: var(--jersey); stroke: var(--chalk); }
+.tok text { fill: var(--jersey-ink); font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.tok .hit { fill: transparent; }
+.tok.ok .body { stroke: var(--good); }
+.tok.no .body { stroke: var(--bad); }
+.tok.sel .body { stroke: var(--pole); }
+.tok:focus { outline: none; }
+.tok:focus-visible .body { stroke: var(--pole); }
+#g-runners { pointer-events: none; }
+.tok.runner .body { fill: var(--road); stroke: var(--road-ink); }
+.tok.runner text { fill: var(--road-ink); }
+.tok.dim { opacity: .55; }
+.tok.me .body { stroke: #f1c04c; stroke-width: 2.6px; }
+.tok.me { filter: drop-shadow(0 0 3px rgba(241, 192, 76, .8)); }
+.ghost { fill: none; stroke: var(--chalk); stroke-dasharray: 3 2.5; }
+.ghost-t { fill: var(--chalk); font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.zone { fill: var(--chalk); fill-opacity: .14; stroke: var(--chalk); stroke-opacity: .7; stroke-dasharray: 4 3; pointer-events: none; }
+.tok.snap .body { animation: snap .35s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes snap { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.miss { stroke: var(--chalk); stroke-dasharray: 2 2; opacity: .85; }
+.trail { stroke: var(--pole); fill: none; stroke-dasharray: 3 3; opacity: .9; }
+.trail.route { stroke: var(--chalk); stroke-dasharray: 2.5 2; opacity: 1; }
+.lbl { fill: var(--chalk); font-family: var(--font-body); font-weight: 600; paint-order: stroke; stroke: var(--halo); stroke-linejoin: round; }
+.ball-core { fill: #ffffff; stroke: #c23b2e; }
+.ball-pulse { fill: none; stroke: #ffffff; opacity: .9; transform-box: fill-box; transform-origin: center; animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ball-pulse { animation: none; opacity: .5; } }
+/* a runner glows for a moment when a play opens, so the eye finds him */
+.r-glow, .r-flash { pointer-events: none; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.r-glow { fill: none; stroke: #ffd65a; animation: rglow .9s ease-out 3 both; }
+.r-flash { fill: #ffd65a; animation: rflash 2.7s ease-out both; }
+@keyframes rglow { 0% { transform: scale(.7); opacity: 1; } 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes rflash { 0% { transform: scale(.4); opacity: 0; } 8% { transform: scale(1); opacity: .9; } 60% { transform: scale(1); opacity: .55; } 100% { transform: scale(1); opacity: 0; } }
+.out-x { stroke: var(--bad); stroke-linecap: round; }
+.tok.runner.is-out .body { fill: #8b8f88; stroke: #5d615b; }
+.tok.runner.is-out text { fill: #e9ebe6; }
+.note { font-size: 12px; color: var(--muted); text-align: center; max-width: 60ch; }
+
+/* score bug: always a dark broadcast-style box, in both themes */
+.bugbox { position: absolute; top: 2%; left: 1.6%; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; pointer-events: none; font-size: clamp(8px, 2.3cqw, 14px); }
+.bug { display: flex; align-items: stretch; background: #0f1b2d; color: #ffffff; border-radius: 7px; overflow: hidden; font-family: var(--font-display); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.bug > div { padding: .35em .65em; display: flex; flex-direction: column; justify-content: center; align-items: center; border-left: 1px solid rgba(255, 255, 255, .16); }
+.bug > div:first-child { border-left: 0; }
+.b-score div { display: flex; gap: .8em; justify-content: space-between; width: 100%; line-height: 1.15; }
+.b-score span { font-weight: 600; letter-spacing: .06em; color: #c9d4e3; }
+.b-score b { font-size: 1.2em; font-variant-numeric: tabular-nums; }
+.b-game { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; max-width: 6.5em; text-align: center; line-height: 1.1; }
+.bug .b-inn { flex-direction: row; gap: .25em; }
+.b-inn i { font-style: normal; font-size: .75em; color: #f1c04c; }
+.b-inn b { font-size: 1.35em; letter-spacing: .03em; }
+.b-bases svg { width: 3.3em; height: 2.4em; display: block; }
+.b-bases rect { fill: none; stroke: #9fb0c6; stroke-width: 1.7; }
+.b-bases rect.on { fill: #f1c04c; stroke: #f1c04c; }
+.b-outs .dots { display: flex; gap: .35em; }
+.b-outs .dots i { width: .7em; height: .7em; border-radius: 50%; border: 1.5px solid #9fb0c6; }
+.b-outs .dots i.on { background: #e8483b; border-color: #e8483b; }
+.b-outs span { font-size: .8em; letter-spacing: .07em; color: #c9d4e3; margin-top: .2em; }
+.b-cnt b { font-size: 1.35em; font-variant-numeric: tabular-nums; }
+.b-cnt span { font-size: .8em; letter-spacing: .07em; color: #c9d4e3; }
+.b-fam { pointer-events: auto; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; background: rgba(15, 27, 45, .9); color: #ffffff; border-radius: 7px; padding: 3px 4px 3px 8px; font-size: .9em; }
+.b-fam button { font: inherit; font-weight: 600; color: #ffffff; background: transparent; border: 1px solid rgba(255, 255, 255, .4); border-radius: 5px; padding: 2px 7px; cursor: pointer; }
+.b-fam button:hover { border-color: #ffffff; }
+.b-fam button[aria-pressed="true"] { background: #f1c04c; color: #0f1b2d; border-color: #f1c04c; }
+
+/* game mode */
+.bugbox.ask .bug { outline: 3px solid #f1c04c; outline-offset: 2px; animation: askpulse .9s ease-in-out infinite alternate; }
+@keyframes askpulse { from { outline-color: #f1c04c; } to { outline-color: rgba(241, 192, 76, .2); } }
+.gboard { display: flex; background: #0f1b2d; color: #ffffff; border-radius: 10px; overflow: hidden; font-family: var(--font-display); }
+.gboard > div { flex: 1 1 0; min-width: 0; padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; border-left: 1px solid rgba(255, 255, 255, .14); }
+.gboard > div:first-child { border-left: 0; }
+.gboard span { font-size: 11px; letter-spacing: .08em; color: #c9d4e3; font-weight: 600; }
+.gboard b { font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+.gdots { display: flex; gap: 4px; margin: 7px 0 0; }
+.gdots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #9fb0c6; }
+.gdots i.on-out { background: #e8483b; border-color: #e8483b; }
+.gdots i.on-strike { background: #f1c04c; border-color: #f1c04c; }
+.gboard .hot b { color: #ff9b3d; }
+.gboard .low b { color: #ff7a6b; }
+.gb-runs.bump { animation: bump .7s ease-out; }
+@keyframes bump { 0% { transform: scale(1.7); color: #7be3a0; } 100% { transform: scale(1); } }
+.gres { border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; }
+.gres b { font-family: var(--font-display); font-size: 32px; line-height: 1; text-transform: uppercase; }
+.gres.run { background: var(--good-soft); } .gres.run b { color: var(--good); }
+.gres.strike { background: rgba(233, 173, 28, .2); }
+.gres.out { background: var(--bad-soft); } .gres.out b { color: var(--bad); }
+.readq { display: grid; gap: 10px; }
+.readq .qtext { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.1; margin: 0; }
+.readq .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.readq .opts button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 11px 10px; font-weight: 600; cursor: pointer; }
+.readq .opts button:hover { border-color: var(--muted); }
+.readq .opts button.right { border-color: var(--good); background: var(--good-soft); }
+.readq .opts button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.readq .fb { font-weight: 600; margin: 0; }
+.rules { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.gclock { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+.gclock input { width: 18px; height: 18px; accent-color: var(--accent); }
+.bigscore { font-family: var(--font-display); font-size: 64px; font-weight: 700; line-height: 1; }
+.newbest { color: var(--good); font-weight: 700; }
+.callout { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-family: var(--font-display); font-weight: 700; font-size: clamp(28px, 9cqw, 72px); text-transform: uppercase; color: #ffffff; padding: .08em .45em; border-radius: 12px; pointer-events: none; opacity: 0; white-space: nowrap; }
+.callout.show { animation: callout 1.5s ease-out forwards; }
+.callout.k-run { background: rgba(31, 130, 71, .93); }
+.callout.k-strike { background: rgba(190, 135, 15, .93); }
+.callout.k-out { background: rgba(194, 55, 43, .93); }
+@keyframes callout { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 24% { transform: translate(-50%, -50%) scale(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .callout.show { animation: none; opacity: 1; } .gb-runs.bump, .bugbox.ask .bug { animation: none; } }
+
+.gbar { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; font-size: 15px; color: var(--muted); }
+.gbar b { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
+.gbar .gclk { margin-left: auto; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.gbar .gclk.low { color: var(--bad); }
+.tok.spent { cursor: default; }
+.tok.spent .body { stroke-dasharray: 2.5 1.5; }
+.glog { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 3px; font-size: 14px; max-height: 280px; overflow: auto; }
+.glog li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 3px 0; }
+.glog b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ball flight */
+.btrack { stroke: #ffffff; stroke-opacity: .5; fill: none; stroke-linecap: round; pointer-events: none; }
+.btrack.air { stroke-dasharray: 5 5; stroke-opacity: .6; }
+.fball { fill: #ffffff; stroke: #c23b2e; pointer-events: none; }
+.fshadow { fill: #000000; pointer-events: none; }
+#g-ball.waiting .ball-core, #g-ball.waiting .ball-pulse { opacity: 0; }
+.ftag { display: inline-block; font-style: normal; font-family: var(--font-display); font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; margin-bottom: 3px; background: var(--surface-2); color: var(--ink); }
+.ftag-fly, .ftag-pop { background: #dbe8f7; color: #18406e; }
+.ftag-ground, .ftag-bunt { background: #ead9c4; color: #5a3b14; }
+.ftag-line { background: #f6e3b3; color: #6a4a00; }
+
+/* coach circle editor */
+.ez { cursor: move; touch-action: none; }
+.ez .c { fill: var(--pole); fill-opacity: .13; stroke: var(--pole); stroke-opacity: .85; }
+.ez.sel .c { fill: var(--chalk); fill-opacity: .24; stroke: var(--chalk); stroke-opacity: 1; }
+.ez .t { fill: var(--chalk); font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: var(--halo); stroke-linejoin: round; }
+.ez.auto .c { stroke-dasharray: 5 3; }
+.ez .h { fill: var(--pole); stroke: var(--fence); cursor: ew-resize; }
+.ez.line { cursor: default; }
+.ez.line .c { stroke-dasharray: 1.5 2.5; }
+.ezball { cursor: grab; touch-action: none; }
+.ezball .core { fill: #ffffff; stroke: #c23b2e; }
+.ezball .ring { fill: none; stroke: #f1c04c; stroke-dasharray: 3 2; }
+.cutline { stroke: #f1c04c; stroke-opacity: .85; fill: none; stroke-dasharray: 6 4; pointer-events: none; }
+.cutnote { display: grid; gap: 6px; }
+.cutnote input { width: 100%; accent-color: var(--accent); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg .btn { flex: 1 1 140px; font-size: 13px; padding: 7px 10px; }
+.edinfo { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.edinfo .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.edinfo .big { font-family: var(--font-display); font-weight: 700; font-size: 20px; }
+.picks { display: flex; flex-wrap: wrap; gap: 4px; }
+.picks .btn { font-family: var(--font-display); font-weight: 700; font-size: 15px; min-width: 44px; padding: 4px 8px; }
+.sizes { display: grid; grid-template-columns: 34px minmax(0, 1fr) 46px; gap: 4px 10px; align-items: center; }
+.sizes b { font-family: var(--font-display); font-size: 16px; }
+.sizes output { font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; color: var(--muted); }
+.sizes input { width: 100%; accent-color: var(--accent); }
+.card > .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+.status { font-size: 13px; color: var(--muted); }
+.status.bad { color: var(--bad); }
+textarea.cfg { width: 100%; min-height: 120px; font: 12px/1.35 ui-monospace, Consolas, monospace; background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+
+/* links: sources, videos and notes */
+.lk { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.lk:hover { text-decoration-thickness: 2px; }
+.lks { display: grid; gap: 6px; margin-top: 4px; }
+.card ul.srclist { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.jobs .lks { font-size: 13.5px; }
+.lk-m { color: var(--muted); font-size: 12.5px; }
+.lk-note { display: block; color: var(--muted); font-size: 12.5px; }
+.lk-n { font-weight: 600; }
+.lk-tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 0 7px; border-radius: 999px; border: 1px solid var(--pole); color: var(--ink) !important; white-space: nowrap; }
+.lk-x, .lk-add { font: inherit; border: 0; background: none; padding: 0 2px; color: var(--muted); font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.lk-add { color: var(--accent); font-weight: 600; }
+.jobs .lk-add { display: inline-block; margin: 2px 0 0 4px; }
+.jobs .lks + .lk-add { margin-left: 0; }
+.lkform { display: grid; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 6px; cursor: default; }
+.lkform > b { font-size: 14px; }
+.lkform label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.lkform input, .lkform select { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; min-width: 0; }
+.lkform .row { display: flex; gap: 8px; }
+.srcs summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+.srcs[open] summary { margin-bottom: 6px; }
+.srclist li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 6px; font-size: 13px; }
+.srclist .sn { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--muted); }
+
+/* freeze-frame plays: leads, pick or pitch */
+.lzone { fill: var(--chalk); fill-opacity: .12; stroke: var(--chalk); stroke-opacity: .85; pointer-events: none; }
+.lzone.good { fill: var(--good); stroke: var(--good); fill-opacity: .2; }
+.ruler line { stroke: var(--chalk); stroke-opacity: .8; }
+.ruler text, .ptag { fill: var(--chalk); font-family: var(--font-body); font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--halo); stroke-linejoin: round; pointer-events: none; }
+svg.zoomed .tok.me .body { stroke-width: 1.2px; }
+svg.zoomed .tok.me { filter: drop-shadow(0 0 1.4px rgba(241, 192, 76, .9)); }
+svg.zoomed .zone { stroke-dasharray: 1.8 1.4; }
+.steps { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.steps span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); font-weight: 700; color: var(--muted); }
+.steps span.on { border-color: var(--accent); color: var(--ink); box-shadow: 0 0 0 2px var(--accent); }
+.steps span.ok { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.steps span.no { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+.frcap { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 15px; }
+.frcap[hidden] { display: none; }
+.frcap .say { font-weight: 600; flex: 1 1 220px; }
+.frcap .res { font-weight: 700; }
+.frcap .res.ok { color: var(--good); } .frcap .res.no { color: var(--bad); }
+.fres { border-radius: 8px; padding: 10px 12px; font-size: 15px; }
+.fres.ok { background: var(--good-soft); } .fres.no { background: var(--bad-soft); }
+.fres b { display: block; font-size: 17px; }
+.fres .why { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
+
+/* player view (the default) hides what only a coach needs */
+body[data-view="player"] .coach-only { display: none !important; }
+body:not([data-view="player"]) .player-only { display: none !important; }
+.sit .notes .player-only { color: var(--ink); font-size: 16px; line-height: 1.4; }
+.viewbar { display: flex; justify-content: center; width: 100%; }
+.more > summary { cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.more[open] > summary { margin-bottom: 12px; }
+.more > .in { display: flex; flex-direction: column; gap: 14px; }
+.rv { display: grid; gap: 3px; padding: 9px 0; border-top: 1px solid var(--line); }
+.rv:first-of-type { border-top: 0; padding-top: 2px; }
+
+/* syllabus */
+.units { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.card ul.units { padding-left: 0; }
+.units li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 7px 8px; border-radius: 8px; background: var(--surface-2); }
+.units .mark { font-weight: 700; color: var(--good); }
+.units .what b { display: block; font-weight: 600; }
+.units .what span { color: var(--muted); font-size: 13px; }
+.units li.ok { background: var(--good-soft); }
+.units .btn:disabled { opacity: .5; cursor: default; }
+.bigscore.pass { color: var(--good); }
+.sylform { display: grid; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.sylform label { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
+.sylform input { font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; width: 100%; min-width: 0; }
+.sylform .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.who { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 14px; }
+</style>
+
+<header class="bar">
+  <div class="brand"><h1>Where Do I Go?</h1></div>
+  <div class="filters">
+    <label for="f-topic">Topic<select id="f-topic"></select></label>
+    <label for="f-level" class="coach-only">Level<select id="f-level">
+      <option value="">All levels</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
+    </select></label>
+    <label for="f-as">Play as<select id="f-as">
+      <option value="key">Key players</option><option value="">Whole team</option><option value="P">Pitcher</option><option value="C">Catcher</option><option value="1B">First base</option><option value="2B">Second base</option><option value="3B">Third base</option><option value="SS">Shortstop</option><option value="LF">Left field</option><option value="CF">Center field</option><option value="RF">Right field</option>
+    </select></label>
+    <div class="rules coach-only" role="group" aria-labelledby="rules-lbl"><span id="rules-lbl">Rules</span>
+      <div class="rules-seg" id="f-rules">
+        <button type="button" data-rules="ll" title="No leadoffs (Little League Majors)">Little League</button>
+        <button type="button" data-rules="obr" title="Leadoffs and stealing: LL Juniors, high school, travel">Official rules</button>
+      </div>
+    </div>
+  </div>
+  <button class="btn" id="b-syl" type="button" aria-pressed="false">Syllabus</button>
+  <button class="btn primary" id="b-game" type="button">Play ball</button>
+</header>
+
+<main>
+  <section class="stage" aria-label="Field">
+    <div class="picker">
+      <button class="btn small" id="b-prev" type="button" aria-label="Previous play">&#x2039; Prev</button>
+      <select id="f-play" class="coach-only" aria-label="Choose a play"></select>
+      <button class="btn small" id="b-next" type="button" aria-label="Next play">Next &#x203A;</button>
+      <button class="btn small coach-only" id="b-rand" type="button">Random</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="field-wrap">
+      <svg class="field" id="field" viewBox="-235 -355 470 410" role="application" aria-label="Baseball field. Drag the fielders.">
+        <defs>
+          <pattern id="mow" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect class="f-g1" width="26" height="26"></rect><rect class="f-g2" width="13" height="26"></rect>
+          </pattern>
+          <clipPath id="wedge"><path d="M0,9 L-262,-253 L262,-253 Z"></path></clipPath>
+        </defs>
+        <g id="art"></g>
+        <g id="g-trails"></g>
+        <g id="g-zone"></g>
+        <g id="g-ghosts"></g>
+        <g id="g-ball"></g>
+        <g id="g-tokens"></g>
+        <g id="g-runners"></g>
+        <g id="g-flight"></g>
+        <g id="g-labels"></g>
+        <g id="g-edit"></g>
+      </svg>
+      <div class="bugbox" id="bugbox"></div>
+      <div class="callout" id="callout" aria-hidden="true"></div>
+    </div>
+    <div class="frcap" id="frcap" hidden></div>
+    <div class="tools">
+      <button class="btn" id="b-hint" type="button" aria-pressed="false">Hint</button>
+      <button class="btn" id="b-reset" type="button">Reset</button>
+      <button class="btn primary" id="b-check" type="button">Check my spots</button>
+      <button class="btn coach-only" id="b-replay" type="button" title="Watch the ball again">Replay ball</button>
+      <button class="btn" id="b-show" type="button">Show me</button>
+      <button class="btn primary" id="b-nextbat" type="button" hidden>Next batter</button>
+      <button class="btn" id="b-edit" type="button" aria-pressed="false" hidden>Edit circles</button>
+      <button class="btn" id="b-review" type="button" aria-pressed="false" hidden>Videos to review</button>
+    </div>
+    <div class="legend coach-only">
+      <span><i style="background:var(--jersey)"></i>Fielder (drag)</span>
+      <span><i style="background:var(--road);border:1px solid var(--road-ink)"></i>Runner</span>
+      <span><i style="background:#fff;border:1px solid #c23b2e"></i>The ball</span>
+      <span><i style="background:none;border:1px dashed var(--muted)"></i>Where he should be</span>
+    </div>
+    <p class="note coach-only">Drawn on a 90-ft field. Arrow keys move a selected player (Shift for bigger steps). Prototype built from the Baseball Knowledge Base scenarios.</p>
+    <div class="viewbar"><button class="lk-x" id="b-view" type="button">Switch to coach view</button></div>
+  </section>
+
+  <aside class="card" id="panel" aria-live="polite">
+    <p class="empty">Loading the plays&#x2026;</p>
+  </aside>
+</main>
+
+<script>
+(() => {
+  // Acceptance zones. Every fielder has a circle to get into (plus one per listed alternate).
+  // Drop a chip with its center inside the circle (more than half the chip in) and it snaps to the
+  // circle's center. A fielder in the data can set his own: "zone": {"x": .., "y": .., "r": ..}.
+  const MIN_TOL = 8;          // smallest circle for anyone, in feet
+  const OF_BACKUP_R = 37;     // outfield backups: about the size of the infield grass
+  const BALL_R = 15;          // the fielder who fields or catches the ball: circle on the ball
+  const DIRT_R = 95;          // infield dirt edge, measured from the rubber
+  const ORDER = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
+  const OUTF = ['LF', 'CF', 'RF'];
+  const KEY_N = 5;           // key players graded on a fielder play in tests and games
+  const SPOT_SHARE = 0.2;    // share of plays that also grade one outfielder (a spot check)
+  const NUM = { P: 1, C: 2, '1B': 3, '2B': 4, '3B': 5, SS: 6, LF: 7, CF: 8, RF: 9 };
+  const NAME = { P: 'Pitcher', C: 'Catcher', '1B': 'First baseman', '2B': 'Second baseman', '3B': 'Third baseman', SS: 'Shortstop', LF: 'Left fielder', CF: 'Center fielder', RF: 'Right fielder' };
+  const RUNNER_NAME = { R1: 'runner on first', R2: 'runner on second', R3: 'runner on third', BR: 'batter-runner' };
+  const BASES = { home: { x: 0, y: 0 }, '1B': { x: 63.6, y: 63.6 }, '2B': { x: 0, y: 127.3 }, '3B': { x: -63.6, y: 63.6 } };
+  const BASE_SEQ = ['home', '1B', '2B', '3B', 'home'];
+  const RUNNER_BASE = { R1: '1B', R2: '2B', R3: '3B', BR: 'home' };
+  const VB = { x: -235, y: -355, w: 470, h: 410 };
+  // The infield only, for lead and pickoff plays where a few feet matter. Same shape as VB.
+  const VB_IN = { x: -109, y: -160, w: 218, h: 190 };
+  // Tighter still for lead plays: the part of the infield around the runner's base, so that
+  // 11 ft and 15 ft look different even on a phone.
+  const VB_BASE = { R1: { x: -25, y: -135, w: 126, h: 110 }, R2: { x: -63, y: -162, w: 126, h: 110 }, R3: { x: -101, y: -95, w: 126, h: 110 } };
+  let VIEW = VB;
+  const LEVELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const $ = (id) => document.getElementById(id);
+  const svg = $('field'), panel = $('panel');
+  const NS = 'http://www.w3.org/2000/svg';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const el = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+
+  // ---------- progress (per viewer, optional) ----------
+  let progress = {};
+  try { progress = JSON.parse(localStorage.getItem('wdig-progress') || '{}') || {}; } catch (e) { progress = {}; }
+  const saveProgress = () => { try { localStorage.setItem('wdig-progress', JSON.stringify(progress)); } catch (e) { /* storage blocked */ } };
+
+  // ---------- coach circles (saved settings) ----------
+  // CFG = { v, scale: {pos: multiplier}, kinds: {"RF|backup-1B-line": {dx, dy, r}}, plays: {id: {pos: {x, y, r}}} }
+  // On claude.ai it lives in the page's shared store (doc coach/circles): editors write, everyone reads.
+  // Opened anywhere else it is kept in this browser.
+  const KIND_TEXT = {
+    ball: 'fielding the ball', line: 'on the throwing line', 'backup-2B': 'backing up second from the grass',
+    'backup-1B-line': 'backing up first, down the line', 'backup-1B-throw': 'backing up first, behind the throw',
+    'backup-3B-line': 'backing up third, down the line', 'backup-3B-throw': 'backing up third, behind the throw',
+  };
+  const MOVABLE = (k) => !!k && k !== 'ball' && k !== 'line';
+  const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+  const round1 = (v) => Math.round(v * 10) / 10;
+  const blankCfg = () => ({ v: 1, scale: {}, kinds: {}, plays: {}, balls: {}, keys: {} });
+  const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+  function cleanCfg(d) {
+    const c = blankCfg();
+    if (isObj(d)) for (const k of ['scale', 'kinds', 'plays', 'balls']) if (isObj(d[k])) c[k] = JSON.parse(JSON.stringify(d[k]));
+    if (isObj(d) && isObj(d.keys)) for (const [id, v] of Object.entries(d.keys)) if (Array.isArray(v)) c.keys[id] = [...new Set(v.filter((x) => ORDER.includes(x)))];
+    for (const k of ['cutFrac', 'relayFrac']) if (isObj(d) && num(d[k]) > 0 && d[k] < 1) c[k] = d[k];
+    return c;
+  }
+  let CFG = blankCfg();
+  const scaleOf = (pos) => { const v = num(CFG.scale[pos]); return v && v > 0 ? v : 1; };
+  const ed = { on: false, scope: 'kind', sel: null };
+  const store = { mode: 'starting', db: null, saving: false, dirty: false, timer: null, msg: '', bad: false };
+
+  function loadLocalCfg() { try { CFG = cleanCfg(JSON.parse(localStorage.getItem('wdig-circles') || 'null')); } catch (e) { CFG = blankCfg(); } }
+  function setStatus(msg, bad) {
+    store.msg = msg; store.bad = !!bad;
+    const s = $('ed-status'); if (s) { s.textContent = msg; s.classList.toggle('bad', !!bad); }
+    const t = $('ed-text'); if (t) t.value = cfgText();
+  }
+  const cfgText = () => JSON.stringify(CFG, null, 1);
+  function scheduleSave() {
+    store.dirty = true; clearTimeout(store.timer);
+    setStatus('Saving\u2026');
+    store.timer = setTimeout(flushSave, 700);
+  }
+  async function flushSave() {
+    if (store.saving) { clearTimeout(store.timer); store.timer = setTimeout(flushSave, 400); return; }
+    if (!store.dirty) return;
+    store.saving = true; store.dirty = false;
+    const body = JSON.parse(cfgText());
+    try {
+      if (store.mode === 'db') {
+        await store.db.doc('coach/circles').set(body);
+        setStatus('Saved. Everyone who opens this page gets these circles.');
+      } else {
+        localStorage.setItem('wdig-circles', JSON.stringify(body));
+        setStatus('Saved in this browser only. Copy the text below to share it.');
+      }
+    } catch (e) {
+      const code = e && e.code ? ` (${e.code})` : '';
+      setStatus(`Couldn't save${code}. Your changes show here but aren't kept.`, true);
+    }
+    store.saving = false;
+    if (store.dirty) flushSave();
+  }
+  function showEditButton(yes) { editAllowed = !!yes; syncTools(); if (cur && !ed.on && (st.checked || st.revealed || view === 'coach')) renderPanel(); }
+  async function initStore() {
+    // Hosted copy (Google Apps Script): circles and link approvals are built in, and nobody edits them there.
+    if (server) { store.mode = 'baked'; CFG = cleanCfg(BAKED && BAKED.circles); LK = cleanLk(BAKED && BAKED.links); showEditButton(false); onCfgChanged(); return; }
+    const C = window.claude;
+    if (!C || typeof C.use !== 'function') {
+      store.mode = 'local'; loadLocalCfg();
+      try { LK = cleanLk(JSON.parse(localStorage.getItem('wdig-links') || 'null')); } catch (e) { LK = blankLk(); }
+      showEditButton(true); onCfgChanged(); return;
+    }
+    let db = null;
+    try { db = await C.use('db'); } catch (e) { db = null; }
+    if (!db) { store.mode = 'none'; showEditButton(false); return; }
+    store.db = db; store.mode = 'db';
+    let can = null;
+    try { const user = await C.use('user'); can = user ? await user.canEdit() : null; } catch (e) { can = null; }
+    showEditButton(can !== false);
+    db.doc('coach/circles').onSnapshot((snap) => {
+      if (snap.metadata?.hasPendingWrites || store.saving || store.dirty || (drag && drag.edit)) return;
+      CFG = cleanCfg(snap.exists ? snap.data() : null);
+      onCfgChanged();
+    }, () => { /* keep the circles we have */ });
+    db.doc('coach/links').onSnapshot((snap) => {
+      if (snap.metadata?.hasPendingWrites || lkSaving || lkDirty) return;
+      LK = cleanLk(snap.exists ? snap.data() : null);
+      syncTools();
+      if (cur && !ed.on && lk.form === null && (lk.review || st.checked || st.revealed)) renderPanel();
+    }, () => { /* keep the links we have */ });
+  }
+
+  // ---------- links: sources, videos and notes ----------
+  // links.json (built by build_data.py) holds SRC[topic folder]["S1"] = {title, by, type, read, links: [{url, label, video}]}
+  // and MEDIA: videos, articles, drills and notes attached to a play, a topic, a position or a job
+  // (every field an entry gives must match; play, position and job can be one value or a list).
+  // Coaches add their own in the page: LK.items, saved like the circles (doc coach/links, or this browser).
+  // A built-in link marked reviewed:false shows only to coaches until one OKs it (LK.ok) or hides it (LK.hidden).
+  let SRC = {}, MEDIA = [], RETIRED = {}, BAKED = null;
+  // The hosted copy runs inside Google Apps Script: data and syllabus results go through google.script.run.
+  const server = (window.google && google.script && google.script.run) ? google.script.run : null;
+  const callServer = (fn, arg) => new Promise((res, rej) => {
+    const run = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
+    if (arg === undefined) run[fn](); else run[fn](arg);
+  });
+  // a play that was merged into another one: old links to it open the play it joined
+  const liveId = (id) => (typeof RETIRED[id] === 'string' ? RETIRED[id] : id);
+  const blankLk = () => ({ v: 1, items: [], ok: {}, hidden: {} });
+  let LK = blankLk(), lkSaving = false, lkDirty = false;
+  const lk = { form: null, msg: '', srcOpen: false, moreOpen: false, review: false };   // form: null, '' (the play) or a position
+  function cleanLk(d) {
+    const c = blankLk();
+    if (!isObj(d)) return c;
+    if (Array.isArray(d.items)) c.items = d.items.filter((m) => isObj(m) && typeof m.id === 'string').map((m) => JSON.parse(JSON.stringify(m)));
+    for (const k of ['ok', 'hidden']) if (isObj(d[k])) c[k] = { ...d[k] };
+    return c;
+  }
+  async function saveLk() {
+    lkDirty = true;
+    if (lkSaving) return;
+    lkSaving = true;
+    let failed = '';
+    while (lkDirty) {
+      lkDirty = false;
+      const body = JSON.parse(JSON.stringify(LK));
+      try {
+        if (store.mode === 'db') await store.db.doc('coach/links').set(body);
+        else localStorage.setItem('wdig-links', JSON.stringify(body));
+        failed = '';
+      } catch (e) { failed = `Couldn't save${e && e.code ? ` (${e.code})` : ''}. Your links show here but aren't kept.`; }
+    }
+    lkSaving = false;
+    if (failed !== lk.msg) { lk.msg = failed; if (cur && !ed.on && lk.form === null && (st.checked || st.revealed)) renderPanel(); }
+  }
+
+  // A fielder's job on a play: the circle kinds (ball, line, the outfield backups), or covering a base.
+  const JOB_TEXT = { ...KIND_TEXT, 'cover-1B': 'covering first', 'cover-2B': 'covering second', 'cover-3B': 'covering third', 'cover-home': 'covering home' };
+  function jobOf(s, f) {
+    const k = mainZone(s, f).kind;
+    if (k) return k;
+    for (const b of ['1B', '2B', '3B', 'home']) if (dist(f.target, BASES[b]) <= 8) return 'cover-' + b;
+    return null;
+  }
+  function jobCount(pos, job) {
+    let n = 0;
+    for (const s of ALL) { const f = s.fielders.find((x) => x.position === pos); if (f && jobOf(s, f) === job) n++; }
+    return n;
+  }
+  const coachView = () => editAllowed && !game.on && view === 'coach';
+  const safeUrl = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } };
+  const isVideoUrl = (u) => /^https:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|vimeo\.com)\//i.test(u);
+  function withStart(u, start) {
+    const t = Math.round(num(start) || 0);
+    if (t <= 0) return u;
+    try {
+      const x = new URL(u);
+      if (/(^|\.)vimeo\.com$/i.test(x.hostname)) x.hash = `t=${t}s`;
+      else if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(x.hostname)) x.searchParams.set('t', `${t}s`);
+      return x.href;
+    } catch (e) { return u; }
+  }
+  const clockText = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+  function parseClock(v) {          // "" -> 0, "85" -> 85, "1:25" -> 85, anything else -> null
+    const t = String(v || '').trim();
+    if (!t) return 0;
+    const m = /^(?:(\d{1,3}):)?(\d{1,4})$/.exec(t);
+    return m ? (+(m[1] || 0)) * 60 + +m[2] : null;
+  }
+  const oneOf = (want, v) => want == null || want === '' || (Array.isArray(want) ? want.includes(v) : want === v);
+  const hasAny = (v) => (Array.isArray(v) ? v.length > 0 : !!v);
+  function shown(m, mine) {
+    if (mine) return { m, mine: true };
+    if (LK.hidden[m.id]) return null;
+    const pending = m.reviewed === false && !LK.ok[m.id];
+    return pending && !coachView() ? null : { m, pending };
+  }
+  // Where an entry belongs on play s: 'no', 'play', 'point', or the position it is for.
+  function placeOf(m, s, pos, job) {
+    if (!oneOf(m.play, s.id) || !oneOf(m.topic, s.topic_folder)) return 'no';
+    if (!hasAny(m.play) && !m.topic && !hasAny(m.position) && !hasAny(m.job)) return 'no';
+    if (m.point != null) return 'point';
+    if (!hasAny(m.position) && !hasAny(m.job)) return 'play';
+    return pos && oneOf(m.position, pos) && oneOf(m.job, job) ? pos : 'no';
+  }
+  // every link for this play (pos empty) or for one fielder on it
+  function linksFor(s, pos) {
+    const f = pos ? s.fielders.find((x) => x.position === pos) : null;
+    if (pos && !f) return [];
+    const job = f ? jobOf(s, f) : null, want = pos || 'play', out = [];
+    for (const [arr, mine] of [[MEDIA, false], [LK.items, true]]) for (const m of arr) {
+      if (placeOf(m, s, pos, job) !== want) continue;
+      const e = shown(m, mine); if (e) out.push(e);
+    }
+    return out;
+  }
+  function pointLinks(s, n) {
+    const out = [];
+    for (const [arr, mine] of [[MEDIA, false], [LK.items, true]]) for (const m of arr) {
+      if (m.point !== n || m.play !== s.id) continue;
+      const e = shown(m, mine); if (e) out.push(e);
+    }
+    return out;
+  }
+  // every play an entry shows on
+  function playsFor(m) {
+    return ALL.filter((s) => (m.point != null ? m.play === s.id
+      : placeOf(m, s, null, null) === 'play' || s.fielders.some((f) => placeOf(m, s, f.position, jobOf(s, f)) === f.position)));
+  }
+  const waiting = () => MEDIA.filter((m) => m.reviewed === false && !LK.ok[m.id] && !LK.hidden[m.id]);
+  // Coach view: every video, link and note in one list, so they can be checked without opening each play.
+  function reviewHtml() {
+    const many = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+    const item = (m, state) => {
+      const plays = playsFor(m), id = esc(m.id);
+      const who = many(m.position).map((x) => NAME[x] || x).join(', '), job = many(m.job).map((x) => JOB_TEXT[x] || x).join(' or ');
+      const forWho = who ? who + (job ? ', ' + job : '') : job ? 'Anyone ' + job : m.point != null ? 'Key point ' + m.point : 'Whole play';
+      const where = !plays.length ? 'no play in use' : plays.length === 1 ? plays[0].title : `${plays.length} plays`;
+      const btn = (act, text) => `<button class="lk-x" type="button" data-lk="${act}" data-id="${id}">${text}</button>`;
+      let b = state === 'mine' ? btn('del', 'Remove')
+        : state === 'wait' ? btn('ok', 'OK for players') + ' ' + btn('hide', 'Hide')
+        : state === 'hidden' ? btn('show', 'Bring back')
+        : (m.reviewed === false ? btn('unok', 'Take back the OK') + ' ' : '') + btn('hide', 'Hide');
+      if (plays.length) b += ` <button class="lk-x" type="button" data-lk="goto" data-play="${esc(plays[0].id)}">See it on a play</button>`;
+      return `<div class="rv"><div>${linkCoreHtml(m)}</div><span class="lk-note">Shows for: ${esc(forWho)} \u00B7 ${esc(where)}</span><div>${b}</div></div>`;
+    };
+    const wait = waiting(), hid = MEDIA.filter((m) => LK.hidden[m.id]);
+    const live = MEDIA.filter((m) => !LK.hidden[m.id] && !wait.includes(m));
+    const part = (title, arr, state, empty) => (arr.length || empty ? `<div><h3>${title} (${arr.length})</h3>${arr.length ? arr.map((m) => item(m, state)).join('') : `<p class="src">${empty}</p>`}</div>` : '');
+    return `
+      <div class="eyebrow"><span class="chip">Coach mode</span></div>
+      <h2>Videos and links</h2>
+      <p class="src">Watch each one before you OK it. Players only see the ones you OK, plus anything a coach added.</p>
+      ${part('Waiting for your OK', wait, 'wait', 'Nothing is waiting.')}
+      ${part('Players can see', live, 'live', '')}
+      ${part('Added by coaches', LK.items, 'mine', '')}
+      ${part('Hidden', hid, 'hidden', '')}
+      ${lk.msg ? `<p class="status bad">${esc(lk.msg)}</p>` : ''}
+      <div class="row"><span></span><button class="btn primary" type="button" data-lk="review-done">Done</button></div>`;
+  }
+  function hiddenHere(s) {
+    return MEDIA.filter((m) => LK.hidden[m.id] && (m.point != null ? m.play === s.id
+      : placeOf(m, s, null, null) === 'play' || s.fielders.some((f) => placeOf(m, s, f.position, jobOf(s, f)) === f.position)));
+  }
+  function linkCoreHtml(m) {
+    const url = safeUrl(m.url), vid = !!url && (m.type === 'video' || isVideoUrl(url));
+    const lead = !url ? '' : vid ? '\u25B6 ' : m.type === 'drill' ? 'Drill: ' : '';
+    let h = url
+      ? `<a class="lk" href="${esc(withStart(url, m.start))}" target="_blank" rel="noopener noreferrer">${lead}${esc(m.title || 'Link')}</a>`
+      : `<b class="lk-n">${esc(m.title || 'Coach\'s note')}</b>`;
+    const meta = [m.by, url && num(m.start) > 0 ? 'starts at ' + clockText(m.start) : ''].filter(Boolean).join(' \u00B7 ');
+    if (meta) h += ` <span class="lk-m">${esc(meta)}</span>`;
+    if (m.note) h += `<span class="lk-note">${esc(m.note)}</span>`;
+    return h;
+  }
+  function linkHtml(e) {
+    const m = e.m;
+    let h = linkCoreHtml(m);
+    if (coachView()) {
+      const id = esc(m.id);
+      if (e.mine) h += ` <button class="lk-x" type="button" data-lk="del" data-id="${id}">Remove</button>`;
+      else if (e.pending) h += ` <span class="lk-tag">Players can't see this yet</span> <button class="lk-x" type="button" data-lk="ok" data-id="${id}">OK for players</button> <button class="lk-x" type="button" data-lk="hide" data-id="${id}">Hide</button>`;
+      else h += ` <button class="lk-x" type="button" data-lk="hide" data-id="${id}">Hide</button>`;
+    }
+    return `<div>${h}</div>`;
+  }
+  // divs, not a list: these sit inside the job rows, which are list items themselves
+  const linksHtml = (arr) => (arr.length ? `<div class="lks">${arr.map(linkHtml).join('')}</div>` : '');
+  function linkFormHtml(key) {
+    const s = cur, f = key ? s.fielders.find((x) => x.position === key) : null, job = f ? jobOf(s, f) : null;
+    const who = key ? NAME[key].toLowerCase() : '';
+    const scopes = [['play', 'Just this play']];
+    if (key && job) scopes.push(['job', `Every play where the ${who} is ${JOB_TEXT[job]} (${jobCount(key, job)} plays)`]);
+    if (!key) scopes.push(['topic', `Every ${s.topic_name.toLowerCase()} play (${ALL.filter((x) => x.topic_folder === s.topic_folder).length} plays)`]);
+    return `<form class="lkform" data-key="${esc(key)}">
+      <b>${key ? `Add a link for the ${esc(who)}` : 'Add a link for this play'}</b>
+      <label>Title<input name="title" maxlength="120" placeholder="What players will see" autocomplete="off"></label>
+      <label>Web address (leave empty for a note)<input name="url" inputmode="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"></label>
+      <label>Video starts at (optional)<input name="start" maxlength="8" placeholder="1:25" autocomplete="off"></label>
+      <label>Note (optional)<input name="note" maxlength="240" placeholder="What to watch for" autocomplete="off"></label>
+      <label>Show it on<select name="scope">${scopes.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select></label>
+      <p class="status bad" id="lk-msg" hidden></p>
+      <div class="row"><button class="btn small primary" type="submit">Save link</button><button class="btn small" type="button" data-lk="cancel">Cancel</button></div>
+    </form>`;
+  }
+  const linkAddHtml = (key) => (lk.form === key ? linkFormHtml(key) : `<button class="lk-add" type="button" data-lk="add" data-key="${esc(key)}">${key ? '+ link' : '+ Add a video, link or note'}</button>`);
+  function sourcesHtml(s) {
+    const refs = s.sources || [], T = SRC[s.topic_folder] || {};
+    const agree = `Coaches' agreement: <b>${esc(s.consensus)}</b>.`;
+    const known = refs.filter((r) => isObj(T[r]));
+    if (!known.length) return `<p class="src">${agree} Sources ${esc(refs.join(', '))} in ${esc(s.topic_folder)}/sources.md. Play ID: ${esc(s.id)}.</p>`;
+    const a = (l, text) => { const u = safeUrl(l.url); return u ? `<a class="lk" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${l.video ? '\u25B6 ' : ''}${esc(text)}</a>` : esc(text); };
+    const rows = known.map((r) => {
+      const x = T[r], links = Array.isArray(x.links) ? x.links : [];
+      const head = x.title ? (links.length && !links[0].label ? a(links[0], x.title) : `<b>${esc(x.title)}</b>`) : '';
+      const rest = links.filter((l) => l.label).map((l) => a(l, l.label)).join(' \u00B7 ');
+      const meta = [x.by, x.type, x.read].filter(Boolean).join(' \u00B7 ');
+      return `<li><span class="sn">${esc(r)}</span><span>${[head, rest].filter(Boolean).join(head && rest ? ': ' : '')}${meta ? `<span class="lk-note">${esc(meta)}</span>` : ''}</span></li>`;
+    });
+    const nv = known.filter((r) => (T[r].links || []).some((l) => l.video)).length;
+    return `<details class="srcs"${lk.srcOpen ? ' open' : ''}><summary>Where this comes from: ${known.length} source${known.length === 1 ? '' : 's'}${nv ? `, ${nv} with video` : ''}</summary>
+      <p class="src">${agree} Play ID: ${esc(s.id)}.</p><ul class="srclist">${rows.join('')}</ul></details>`;
+  }
+  panel.addEventListener('toggle', (e) => { if (e.target.classList?.contains('srcs')) lk.srcOpen = e.target.open; else if (e.target.classList?.contains('more')) lk.moreOpen = e.target.open; }, true);
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lk]'); if (!b || ed.on || !cur) return;
+    const act = b.dataset.lk, id = b.dataset.id;
+    if (act === 'add') { lk.form = b.dataset.key || ''; renderPanel(); panel.querySelector('.lkform input')?.focus(); return; }
+    if (act === 'cancel') { lk.form = null; renderPanel(); return; }
+    if (act === 'review-done') { lk.review = false; renderPanel(); syncTools(); return; }
+    if (act === 'goto') { lk.review = false; load(b.dataset.play); showAnswer(); return; }
+    if (!coachView()) return;
+    if (act === 'del') LK.items = LK.items.filter((m) => m.id !== id);
+    else if (act === 'ok') LK.ok[id] = 1;
+    else if (act === 'hide') { LK.hidden[id] = 1; delete LK.ok[id]; }
+    else if (act === 'unhide') for (const m of hiddenHere(cur)) delete LK.hidden[m.id];
+    else if (act === 'show') delete LK.hidden[id];
+    else if (act === 'unok') delete LK.ok[id];
+    else return;
+    saveLk(); renderPanel(); syncTools();
+  });
+  panel.addEventListener('submit', (e) => {
+    const form = e.target.closest('.lkform'); if (!form) return;
+    e.preventDefault();
+    if (!coachView() || !cur) return;
+    const fd = new FormData(form), key = form.dataset.key || '';
+    const text = (k, n) => String(fd.get(k) || '').trim().slice(0, n);
+    const title = text('title', 120), raw = text('url', 500), note = text('note', 240), start = parseClock(fd.get('start'));
+    const fail = (t) => { const p = $('lk-msg'); p.hidden = false; p.textContent = t; };
+    const url = raw ? safeUrl(/^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : 'https://' + raw) : '';
+    if (!title) return fail('Give it a title.');
+    if (raw && !url) return fail('That web address doesn\'t look right. It needs to start with https://');
+    if (!url && !note) return fail('Add a web address, or write a note.');
+    if (start === null) return fail('Write the start time like 1:25.');
+    const f = key ? cur.fielders.find((x) => x.position === key) : null, job = f ? jobOf(cur, f) : null;
+    const m = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), type: !url ? 'note' : isVideoUrl(url) ? 'video' : 'article', title };
+    if (url) m.url = url;
+    if (note) m.note = note;
+    if (url && start > 0) m.start = start;
+    if (key) m.position = key;
+    const scope = fd.get('scope');
+    if (scope === 'job' && key && job) m.job = job; else if (scope === 'topic' && !key) m.topic = cur.topic_folder; else m.play = cur.id;
+    LK.items.push(m); lk.form = null;
+    saveLk(); renderPanel();
+  });
+  function onCfgChanged() {
+    if (!cur) return;
+    // the coach's saved key players can arrive after the play opened: pick them again before anyone moves
+    if (st.keys && !game.on && !st.checked && !st.revealed && keysOf(cur).join() !== st.keysFrom) { load(cur.id, true); return; }
+    if (st.checked && st.results) {
+      for (const k of Object.keys(st.results)) st.results[k] = evalOne(k, st.pos[k]);
+    }
+    renderField();
+    if (ed.on) renderPanel();
+  }
+
+  // which job (kind) a fielder is doing, and how many plays share it
+  function kindCount(pos, kind) {
+    let n = 0;
+    for (const s of ALL) { const f = s.fielders.find((x) => x.position === pos); if (f && !f.zone && mainZone(s, f).kind === kind) n++; }
+    return n;
+  }
+  function editKeys() { if (isFrames(cur)) return cur.role === 'runner' ? cur.frames.map((_, i) => frKey(i)) : []; return modeOf(cur) === 'runner' ? ['__runner', ...routeOf(cur).map((_, i) => 'G' + i)] : ORDER.filter((p) => cur.fielders.some((f) => f.position === p)); }
+  // what a circle is called: on the field (short) and on its button
+  const edTag = (k) => (isFrames(cur) ? frLabel(k) : k === '__runner' ? cur.runner_start.runner : isGate(k) ? String(gateIx(k) + 1) : k);
+  const edName = (k) => (isGate(k) ? `${gateIx(k) + 1}. ${cur.runner_gates[gateIx(k)].label.split(':')[0]}` : edTag(k));
+  const minR = (k) => (isFrames(cur) ? 1 : isGate(k) ? 3 : 4);
+  const ballInView = () => { const b = ballOf(cur); return b.x >= VIEW.x && b.x <= VIEW.x + VIEW.w && -b.y >= VIEW.y && -b.y <= VIEW.y + VIEW.h; };
+  function scopeFor(key, z) { if (key === '__runner' || !z.kind) return 'play'; return ed.scope; }
+  function playEntry(key) { const p = (CFG.plays[cur.id] = CFG.plays[cur.id] || {}); return (p[key] = p[key] || {}); }
+  function prunePlay(key) {
+    const p = CFG.plays[cur.id]; if (!p) return;
+    if (p[key] && !Object.keys(p[key]).length) delete p[key];
+    if (!Object.keys(p).length) delete CFG.plays[cur.id];
+  }
+  function setZoneXY(key, pt) {
+    const z = coachZone(cur, key);
+    if (scopeFor(key, z) === 'kind' && MOVABLE(z.kind)) {
+      const kk = key + '|' + z.kind, k = (CFG.kinds[kk] = CFG.kinds[kk] || {});
+      k.dx = round1(pt.x - z.base.x); k.dy = round1(pt.y - z.base.y);
+      const p = CFG.plays[cur.id]?.[key]; if (p) { delete p.x; delete p.y; if (num(p.r) === null) delete p.by; prunePlay(key); }
+    } else {
+      const p = playEntry(key); p.x = round1(pt.x); p.y = round1(pt.y); delete p.by;
+    }
+  }
+  function setZoneR(key, R) {
+    const z = coachZone(cur, key);
+    const stored = Math.max(isFrames(cur) ? 1 : 2, round1(R / scaleOf(key)));
+    if (scopeFor(key, z) === 'kind') {
+      const kk = key + '|' + z.kind; (CFG.kinds[kk] = CFG.kinds[kk] || {}).r = stored;
+      const p = CFG.plays[cur.id]?.[key]; if (p) { delete p.r; if (num(p.x) === null) delete p.by; prunePlay(key); }
+    } else { const p = playEntry(key); p.r = stored; delete p.by; }
+  }
+  function resetZone(key) {
+    const z = coachZone(cur, key);
+    if (scopeFor(key, z) === 'kind') delete CFG.kinds[key + '|' + z.kind];
+    if (CFG.plays[cur.id]) { delete CFG.plays[cur.id][key]; prunePlay(key); }
+  }
+
+  function drawEdit() {
+    const g = $('g-edit'); g.innerHTML = '';
+    const items = editKeys().map((k) => ({ k, z: coachZone(cur, k) })).sort((a, b) => b.z.r - a.z.r);
+    items.sort((a, b) => (a.k === ed.sel) - (b.k === ed.sel)); // selected on top
+    // the running path, so a moved gate shows what it does to the run
+    if (hasRoute(cur)) {
+      const pts = runnerRoute(coachZone(cur, '__runner'));
+      el('polyline', { points: pts.map((q) => `${q.x},${-q.y}`).join(' '), class: 'trail route', 'stroke-width': S.u * 2.4, 'pointer-events': 'none' }, g);
+    }
+    // throwing lines for the cut men
+    for (const k of editKeys()) {
+      const ls = k !== '__runner' && !isFrames(cur) && lineSpot(cur, k);
+      if (ls && !ls.spec.behind) { const B = BASES[ls.base]; el('line', { x1: ls.from.x, y1: -ls.from.y, x2: B.x, y2: -B.y, class: 'cutline', 'stroke-width': S.u * 1.6 }, g); }
+    }
+    for (const { k, z } of items) {
+      const sel = k === ed.sel;
+      const e = el('g', { class: 'ez' + (sel ? ' sel' : '') + (z.kind === 'line' ? ' line' : '') + (CFG.plays[cur.id]?.[k]?.by === 'claude' ? ' auto' : ''), 'data-ez': k }, g);
+      el('circle', { class: 'c', cx: z.x, cy: -z.y, r: z.r, 'stroke-width': S.u * (sel ? 2.2 : 1.4) }, e);
+      const t = el('text', { class: 't', x: z.x, y: -z.y, 'font-size': S.F, 'stroke-width': S.u * 3 }, e);
+      t.textContent = edTag(k);
+      if (sel) el('circle', { class: 'h', 'data-h': '1', cx: z.x + z.r, cy: -z.y, r: S.R * 0.6, 'stroke-width': S.u * 1.2 }, e);
+    }
+    // the ball itself: drag it anywhere
+    const b = ballOf(cur), bg = el('g', { class: 'ezball', 'data-eball': '1' }, g);
+    el('circle', { class: 'ring', cx: b.x, cy: -b.y, r: S.R * 0.95, 'stroke-width': S.u * 1.5 }, bg);
+    el('circle', { class: 'core', cx: b.x, cy: -b.y, r: S.ball * 1.3, 'stroke-width': S.u * 1.4 }, bg);
+  }
+
+  function edInfoHtml() {
+    const key = ed.sel;
+    if (!key) return '<p class="src">Tap a circle, or a position above, to pick it.</p>';
+    const z = coachZone(cur, key);
+    if (isFrames(cur)) return frEdInfoHtml(key, z);
+    if (isGate(key)) {
+      const i = gateIx(key), gt = cur.runner_gates[i], n = cur.runner_gates.length;
+      return `<div class="row"><span class="big">${i + 1}</span><span>${esc(gt.label)}</span></div>
+      <div class="src">A runner who skips it is told: ${esc(gt.miss)}</div>
+      <div class="row"><b>${round1(z.r * 2)} ft across</b>
+        <button class="btn small" type="button" data-act="smaller" aria-label="Make the circle smaller">-</button>
+        <button class="btn small" type="button" data-act="bigger" aria-label="Make the circle bigger">+</button>
+        <button class="btn small" type="button" data-act="reset-one">Reset this circle</button></div>
+      <div class="src">The runner has to be dragged through this circle on the way${n > 1 ? `, in the order numbered (${i + 1} of ${n})` : ''}. The dashed line is the path Show me runs, and it bends to follow the circle. Changes apply to this play only.${CFG.plays[cur.id]?.[key] ? ' This play has its own circle here.' : ''}</div>`;
+    }
+    const isR = key === '__runner';
+    const who = isR ? `You, the ${RUNNER_NAME[cur.runner_start.runner] || cur.runner_start.runner}` : NAME[key];
+    const label = isR ? cur.runner_target.label : cur.fielders.find((f) => f.position === key).target.label;
+    const ls = !isR && z.kind === 'line' ? lineSpot(cur, key) : null;
+    const BASE_WORD = { home: 'home', '1B': 'first', '2B': 'second', '3B': 'third' };
+    const job = isR ? 'where the runner ends up' : ls ? `on the line from the ${ls.spec.behind ? ls.spec.behind : 'ball'} to ${BASE_WORD[ls.base]}` : (z.kind ? KIND_TEXT[z.kind] : 'his own spot on this play');
+    const sc = scopeFor(key, z);
+    let where;
+    if (isR) where = 'Changes apply to this play only.';
+    else if (!z.kind) where = 'Changes apply to this play only. To make every one of his circles bigger, use his size slider below.';
+    else if (sc === 'play') where = 'Changes apply to this play only.';
+    else {
+      const n = kindCount(key, z.kind);
+      const rz = `Resizing applies to all ${n} plays where he is ${KIND_TEXT[z.kind]}.`;
+      where = z.kind === 'ball' ? `${rz} Drag his circle or the ball to move the ball on this play.`
+        : z.kind === 'line' ? `${rz} ${lineWhy(ls)}`
+        : `Changes apply to all ${n} plays where he is ${KIND_TEXT[z.kind]}.`;
+    }
+    const pe = CFG.plays[cur.id]?.[key];
+    const own = pe ? (pe.by === 'claude' ? ' Claude set this circle from your pattern; edit it to make it yours.' : ' This play has its own circle for him.') : '';
+    return `<div class="row"><span class="big">${esc(isR ? cur.runner_start.runner : key)}</span><span>${esc(who)} \u00B7 ${esc(job)}</span></div>
+      <div class="src">${esc(label)}</div>
+      <div class="row"><b>${Math.round(z.r * 2)} ft across</b>
+        <button class="btn small" type="button" data-act="smaller" aria-label="Make the circle smaller">\u2212</button>
+        <button class="btn small" type="button" data-act="bigger" aria-label="Make the circle bigger">+</button>
+        <button class="btn small" type="button" data-act="reset-one">${sc === 'kind' ? 'Reset this job' : 'Reset this play'}</button></div>
+      <div class="src">${esc(where + own)}</div>`;
+  }
+  function lineWhy(ls) {
+    const sp = ls.spec, w = { home: 'home', '1B': 'first', '2B': 'second', '3B': 'third' }[ls.base];
+    const how = sp.behind ? `${num(sp.ft) ?? 25} ft behind ${sp.behind}, toward ${w}`
+      : num(sp.frac) !== null ? `${Math.round(fracOf(sp) * 100)}% of the way from the ball to ${w} (${sp.role === 'relay' ? 'lead relay' : 'cutoff'})`
+      : (sp.ft_from_base < 0 ? `${Math.abs(Math.round(sp.ft_from_base))} ft behind ${w}, in line with the throw` : `${Math.round(sp.ft_from_base)} ft from ${w}, on the line`);
+    return `He sits ${how}. He can't be dragged: move the ball and he follows.`;
+  }
+  function refreshEdInfo() { const box = $('ed-info'); if (box) box.innerHTML = edInfoHtml(); }
+
+  function editPanelHtml() {
+    const keys = editKeys();
+    const pct = (p) => Math.round(scaleOf(p) * 100);
+    return `
+      <div class="eyebrow"><span class="chip">Coach mode</span><span class="chip">${esc(cur.topic_name)}</span></div>
+      <h2>Edit the circles</h2>
+      <p class="src">Drag a circle to move it. Drag the dot on its edge to resize it. A player gets credit anywhere inside his circle and snaps to its center. Use Prev and Next to check other plays.</p>
+      ${editKeys().some((k) => CFG.plays[cur.id]?.[k]?.by === 'claude') ? '<p class="src">Dashed circles were set by Claude from your pattern. Moving or resizing one makes it yours.</p>' : ''}
+      <div><h3>When I move or resize a circle, change</h3>
+        <div class="seg">
+          <button class="btn" type="button" data-act="scope-kind" aria-pressed="${ed.scope === 'kind'}">Every play with the same job</button>
+          <button class="btn" type="button" data-act="scope-play" aria-pressed="${ed.scope === 'play'}">Just this play</button>
+        </div></div>
+      <div><h3>Pick a player</h3><div class="picks">${keys.map((k) => `<button class="btn" type="button" data-act="pick" data-key="${esc(k)}" aria-pressed="${ed.sel === k}">${esc(edName(k))}</button>`).join('')}</div></div>
+      <div class="edinfo" id="ed-info">${edInfoHtml()}</div>
+      <div class="cutnote"><h3>The ball</h3>
+        <p class="src">${ballInView() ? 'Drag the ball (white dot, gold ring) to move it on this play. The fielder getting it and the cut men follow.' : 'The ball is outside this close-up of the infield, so it cannot be moved from here.'}${CFG.balls?.[cur.id] ? ' This play\'s ball has been moved.' : ''}</p>
+        ${CFG.balls?.[cur.id] ? '<div><button class="btn small" type="button" data-act="reset-ball">Put the ball back</button></div>' : ''}
+        <label for="cutfrac"><b>Cutoff: <output id="cutfrac-out">${Math.round(cutFrac() * 100)}</output>% of the way from the ball</b> (every play)</label>
+        <input type="range" id="cutfrac" min="30" max="85" step="5" value="${Math.round(cutFrac() * 100)}" aria-label="How far the cutoff sits from the ball, as a share of the throw">
+        <label for="relayfrac"><b>Lead relay: <output id="relayfrac-out">${Math.round(relayFrac() * 100)}</output>% of the way from the ball</b> (every double cut)</label>
+        <input type="range" id="relayfrac" min="20" max="80" step="5" value="${Math.round(relayFrac() * 100)}" aria-label="How far the lead relay sits from the ball, as a share of the throw"></div>
+      <div><h3>Size by position (every play)</h3>
+        <div class="sizes">${ORDER.map((p) => `<b>${p}</b><input type="range" min="50" max="300" step="5" value="${pct(p)}" data-scale="${p}" aria-label="${esc(NAME[p])} circle size"><output id="sc-${p}">${pct(p)}%</output>`).join('')}</div></div>
+      <p class="status${store.bad ? ' bad' : ''}" id="ed-status">${esc(store.msg || (store.mode === 'db' ? 'Changes save on their own for everyone who opens this page.' : 'Changes save in this browser.'))}</p>
+      <details><summary>Circles as text</summary>
+        <p class="src">Everything you've changed, in case you want to paste it to Claude.</p>
+        <textarea class="cfg" id="ed-text" readonly>${esc(cfgText())}</textarea>
+        <button class="btn small" type="button" data-act="copy">Copy</button></details>
+      <div class="row"><button class="btn small" type="button" data-act="reset-all" id="ed-reset-all">Reset every circle</button>
+        <button class="btn primary" type="button" data-act="done">Done editing</button></div>`;
+  }
+
+  function setEdit(on) {
+    ed.on = on;
+    if (on) { lk.review = false; syl.on = false; }
+    stopFlight();
+    if (on) {
+      st.checked = false; st.revealed = false; st.results = null; st.hint = false; st.animating++;
+      $('b-hint').setAttribute('aria-pressed', 'false');
+    } else if (store.dirty) flushSave();
+    syncTools();
+    $('b-edit').textContent = on ? 'Done editing' : 'Edit circles';
+    $('b-edit').setAttribute('aria-pressed', String(on));
+    if (cur) { if (on) pickDefault(); renderAll(); }
+  }
+  function pickDefault() { const keys = editKeys(); if (!keys.includes(ed.sel)) ed.sel = keys.includes('CF') ? 'CF' : keys[0]; }
+
+  panel.addEventListener('click', (e) => {
+    if (!ed.on) return;
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'scope-kind' || act === 'scope-play') { ed.scope = act === 'scope-kind' ? 'kind' : 'play'; renderPanel(); return; }
+    if (act === 'pick') { ed.sel = b.dataset.key; drawEdit(); renderPanel(); return; }
+    if (act === 'done') { setEdit(false); return; }
+    if (act === 'copy') {
+      const t = $('ed-text');
+      const fallback = () => { t.focus(); t.select(); setStatus('Text selected. Press Ctrl+C (or Cmd+C) to copy.'); };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t.value).then(() => setStatus('Copied.'), fallback); else fallback();
+      return;
+    }
+    if (act === 'reset-ball') { if (CFG.balls) delete CFG.balls[cur.id]; scheduleSave(); renderField(); renderPanel(); return; }
+    if (act === 'reset-all') {
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Click again to reset every circle'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = 'Reset every circle'; } }, 4000); return; }
+      CFG = blankCfg(); scheduleSave(); renderField(); renderPanel(); return;
+    }
+    if (!ed.sel) return;
+    if (act === 'smaller' || act === 'bigger') { const z = coachZone(cur, ed.sel); const stp = isFrames(cur) ? 0.5 : isGate(ed.sel) ? 1 : 2; setZoneR(ed.sel, Math.max(minR(ed.sel), z.r + (act === 'bigger' ? stp : -stp))); }
+    if (act === 'reset-one') resetZone(ed.sel);
+    scheduleSave(); drawEdit(); refreshEdInfo();
+  });
+  panel.addEventListener('input', (e) => {
+    if (!ed.on) return;
+    if (e.target.id === 'cutfrac' || e.target.id === 'relayfrac') {
+      const relay = e.target.id === 'relayfrac', key = relay ? 'relayFrac' : 'cutFrac', def = relay ? RELAY_FRAC : CUT_FRAC;
+      const v = Math.round(+e.target.value) / 100;
+      if (Math.abs(v - def) < 0.001) delete CFG[key]; else CFG[key] = v;
+      $(e.target.id + '-out').textContent = Math.round(v * 100);
+      scheduleSave(); drawEdit(); refreshEdInfo(); return;
+    }
+    const r = e.target.closest('[data-scale]'); if (!r) return;
+    const p = r.dataset.scale, v = Math.round(+r.value) / 100;
+    if (v === 1) delete CFG.scale[p]; else CFG.scale[p] = v;
+    $('sc-' + p).textContent = Math.round(v * 100) + '%';
+    scheduleSave(); drawEdit(); refreshEdInfo();
+  });
+
+  // ---------- field art ----------
+  function drawField() {
+    const g = $('art');
+    const c = 74.06, R = 270.94;              // fence circle through (\u00B1225,225) and (0,345)
+    const Ri = R - 14;
+    const t = (2 * c + Math.sqrt(4 * c * c - 8 * (c * c - Ri * Ri))) / 4;
+    el('rect', { x: VB.x, y: VB.y, width: VB.w, height: VB.h, class: 'f-foul' }, g);
+    el('path', { d: `M0,0 L-225,-225 A${R},${R} 0 0 1 225,-225 Z`, class: 'f-track' }, g);
+    el('path', { d: `M0,0 L${-t},${-t} A${Ri},${Ri} 0 0 1 ${t},${-t} Z`, fill: 'url(#mow)' }, g);
+    el('path', { d: `M-225,-225 A${R},${R} 0 0 1 225,-225`, class: 'f-fence', 'stroke-width': 3.5 }, g);
+    el('circle', { cx: 0, cy: -60.5, r: 95, class: 'f-dirt', 'clip-path': 'url(#wedge)' }, g);
+    el('circle', { cx: 0, cy: -0.7, r: 13, class: 'f-dirt' }, g);
+    const sq = [[0, 11.5], [52.2, 63.65], [0, 115.8], [-52.2, 63.65]].map(([x, y]) => `${x},${-y}`).join(' ');
+    el('polygon', { points: sq, fill: 'url(#mow)' }, g);
+    for (const b of ['1B', '2B', '3B']) el('circle', { cx: BASES[b].x, cy: -BASES[b].y, r: 10.5, class: 'f-dirt' }, g);
+    el('circle', { cx: 0, cy: -59, r: 9, class: 'f-dirt2' }, g);
+    el('rect', { x: -1.6, y: -61, width: 3.2, height: 1, class: 'f-chalk' }, g);
+    el('line', { x1: 0, y1: 0, x2: -225, y2: -225, class: 'f-line', 'stroke-width': 0.9 }, g);
+    el('line', { x1: 0, y1: 0, x2: 225, y2: -225, class: 'f-line', 'stroke-width': 0.9 }, g);
+    for (const sx of [-1, 1]) el('rect', { x: sx < 0 ? -6.2 : 2.2, y: -4, width: 4, height: 6, class: 'f-line', 'stroke-width': 0.4 }, g);
+    for (const b of ['1B', '2B', '3B']) {
+      const { x, y } = BASES[b], h = 2.3;
+      el('polygon', { points: `${x},${-y - h} ${x + h},${-y} ${x},${-y + h} ${x - h},${-y}`, class: 'f-chalk' }, g);
+    }
+    el('polygon', { points: '0,0.6 -1.6,-0.9 -1.6,-2.8 1.6,-2.8 1.6,-0.9', class: 'f-chalk' }, g);
+  }
+
+  // ---------- sizes depend on how big the field is on screen ----------
+  let S = {};
+  function measure() {
+    const w = svg.getBoundingClientRect().width || 800;
+    const u = VIEW.w / w; // feet per screen pixel
+    S = { u, R: 12.5 * u, H: 22 * u, F: 11 * u, RR: 9 * u, RF: 8.5 * u, ball: 4.5 * u, lbl: 12 * u };
+    S.reach = 12.5 * VB.w / w;   // how far a chip reaches into a circle: the same in feet whether or not the view is zoomed
+  }
+
+  // ---------- data and filters ----------
+  let ALL = [], list = [], cur = null;
+  // "Play as" one position: only he can be dragged, only he is scored, and runner plays drop out.
+  // "Play as": the key players (keyPick, the default), the whole team, or one position (asPos).
+  // Games and tests always use the key players; the choice is put back when they end.
+  let asPos = '', keyPick = true;
+  try { const a0 = localStorage.getItem('wdig-as'); if (a0 === '') keyPick = false; else if (ORDER.includes(a0)) { asPos = a0; keyPick = false; } } catch (e) { /* storage blocked */ }
+  const asValue = () => asPos || (keyPick ? 'key' : '');
+  // Rules: Little League (no leadoffs) or official baseball rules (leadoffs: LL Juniors, high school, travel).
+  let rules = 'll';
+  try { if (localStorage.getItem('wdig-rules') === 'obr') rules = 'obr'; } catch (e) { /* storage blocked */ }
+  function setRules(r) {
+    rules = r === 'obr' ? 'obr' : 'll';
+    try { localStorage.setItem('wdig-rules', rules); } catch (e) { /* storage blocked */ }
+    for (const b of $('f-rules').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.rules === rules));
+  }
+  // Player view (the default) shows what a player needs: a position, the field, Check, Show me, Next.
+  // Coach view adds the level and rules filters, the play picker, the full answer card and,
+  // for people who can edit, the circle and link tools. The choice is kept in this browser.
+  let view = 'player';
+  try { if (localStorage.getItem('wdig-view') === 'coach') view = 'coach'; } catch (e) { /* storage blocked */ }
+  function setView(v) {
+    view = v === 'coach' ? 'coach' : 'player';
+    try { localStorage.setItem('wdig-view', view); } catch (e) { /* storage blocked */ }
+    document.body.dataset.view = view;
+    $('b-view').textContent = view === 'coach' ? 'Switch to player view' : 'Switch to coach view';
+    if (view !== 'coach' && ed.on) { setEdit(false); return; }
+    lk.form = null; lk.review = false;
+    if (cur) { syncTools(); renderPanel(); }
+  }
+  const progKey = (s) => (asPos ? s.id + '@' + asPos : st.keys ? s.id + '@key' : s.id);   // progress kept apart for each way of playing
+  const st = { pos: {}, checked: false, revealed: false, selected: null, hint: false, results: null, picks: [], animating: 0, keys: null, keysFrom: '', wait: false, waitUntil: 0, bfAt: null };
+
+  function rulesMatch(s, f) {
+    if (!f) return true;
+    const r = s.rule_sets || ['all'];
+    if (r.includes('all')) return true;
+    if (f === 'll') return r.includes('LL-Majors');
+    return r.some((x) => x !== 'LL-Majors');
+  }
+  function applyFilters(keepId) {
+    const tp = $('f-topic').value, lv = $('f-level').value, rl = rules;
+    list = ALL.filter((s) => (!tp || s.topic_folder === tp) && (!lv || s.level === lv) && rulesMatch(s, rl) && (!asPos || modeOf(s) === 'fielders' || (isFrames(s) && s.position === asPos)));
+    const sel = $('f-play');
+    sel.innerHTML = '';
+    if (!list.length) { const o = document.createElement('option'); o.textContent = 'No plays match these filters'; sel.appendChild(o); renderEmpty(); return; }
+    let group = null, lastTopic = null;
+    for (const s of list) {
+      if (!tp && s.topic_folder !== lastTopic) { group = document.createElement('optgroup'); group.label = s.topic_name; sel.appendChild(group); lastTopic = s.topic_folder; }
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = (progress[progKey(s)]?.perfect ? '\u2713 ' : '') + s.title;
+      (group || sel).appendChild(o);
+    }
+    const target = list.find((s) => s.id === keepId) || list[0];
+    load(target.id);
+  }
+
+  // ---------- load a scenario ----------
+  function modeOf(s) { return s.format === 'frames' ? 'frames' : s.runner_start && s.runner_target ? 'runner' : 'fielders'; }
+
+  function load(id, fromHash) {
+    const s = ALL.find((x) => x.id === id);
+    if (!s) return;
+    cur = s;
+    stopFlight();
+    if (!list.includes(s)) { $('f-topic').value = s.topic_folder; $('f-level').value = ''; if (!rulesMatch(s, rules)) setRules(rules === 'll' ? 'obr' : 'll'); applyFilters(s.id); return; }
+    $('f-play').value = s.id;
+    if (!fromHash && location.hash.slice(1) !== s.id) location.hash = s.id;
+    st.checked = false; st.revealed = false; st.selected = null; st.hint = false; st.results = null; st.picks = []; st.animating++;
+    lk.form = null; lk.review = false; syl.on = false;
+    $('b-hint').setAttribute('aria-pressed', 'false');
+    st.keys = keyOn() && modeOf(s) === 'fielders' ? pickKeys(s) : null;
+    st.keysFrom = st.keys ? keysOf(s).join() : '';
+    bfTok++; st.wait = false; st.waitUntil = 0; st.bfAt = null;
+    resetPositions();
+    if (ed.on) pickDefault();
+    glowAt = performance.now();
+    renderAll();
+    flyBall();
+    if (!isFlyQ(s)) runBallFielder(true);
+  }
+
+  function resetPositions() {
+    st.pos = {};
+    for (const f of cur.fielders) st.pos[f.position] = { x: f.start.x, y: f.start.y };
+    st.gates = [];
+    if (modeOf(cur) === 'runner') st.pos.__runner = { x: cur.runner_start.x, y: cur.runner_start.y };
+    if (st.bfAt && cur.ball_fielder && st.pos[cur.ball_fielder]) st.pos[cur.ball_fielder] = { ...st.bfAt };
+    if (isFrames(cur)) frReset();
+    if (fromDugout()) {
+      // In a game, positioning plays start everyone in a row behind home: take the field and set up.
+      measure();
+      const gap = S.R * 2.3, y = -55 + S.R * 1.3;
+      const ctl = ctlKeys(), row = ORDER.filter((p) => ctl.includes(p) && st.pos[p]);
+      row.forEach((p, i) => { st.pos[p] = { x: (i - (row.length - 1) / 2) * gap, y }; });
+    }
+  }
+  // ---------- the key players ----------
+  // Tests and games grade only the players a play is really about. Never the one fielding a batted ball.
+  // First whoever covers a base, then cut and relay men, then backups, then any other infielder who
+  // moves 10 ft or more. Outfielders only when they are on the throwing line, plus a spot check about
+  // one play in five. On positioning plays, whoever shifts the most. A coach can set the list for a
+  // play (CFG.keys). Everyone else waits at his starting spot, so their answers are not given away.
+  const keyOn = () => game.on || (keyPick && !asPos);
+  function keyCands(s) {
+    const pos05 = s.topic_folder === '05_defensive-positioning', thrown = flightOf(s).type === 'throw', out = [];
+    for (const f of s.fielders) {
+      const p = f.position;
+      if (p === s.ball_fielder && !thrown) continue;   // on a throw (pickoff, steal) whoever takes it is graded
+      const mv = dist(f.start, coachZone(s, p));
+      if (mv < (pos05 ? 3 : 10)) continue;
+      const job = jobOf(s, f) || '';
+      const rank = pos05 ? 0 : job.startsWith('cover') ? 0 : job === 'line' ? 1 : (job.startsWith('backup') || /back(ing)?[ -]?up/i.test(f.target.label || '')) ? 2 : 3;
+      out.push({ p, rank, mv, of: OUTF.includes(p) && !pos05 });
+    }
+    return out.sort((a, b) => a.rank - b.rank || b.mv - a.mv);
+  }
+  function autoKeys(s) {
+    const c = keyCands(s);
+    const k = c.filter((x) => !x.of || x.rank <= 1).slice(0, KEY_N).map((x) => x.p);
+    for (const x of c) if (k.length < 3 && !k.includes(x.p)) k.push(x.p);   // at least three when there are three who move
+    if (k.length) return k;
+    if (c.length) return [c[0].p];
+    const rest = s.fielders.filter((f) => f.position !== s.ball_fielder)
+      .sort((a, b) => dist(b.start, coachZone(s, b.position)) - dist(a.start, coachZone(s, a.position)));
+    return rest.length ? [rest[0].position] : [];
+  }
+  function keysOf(s) {
+    const set = CFG.keys && CFG.keys[s.id];
+    const k = Array.isArray(set) ? set.filter((p) => s.fielders.some((f) => f.position === p)) : [];
+    return k.length ? k : autoKeys(s);
+  }
+  function pickKeys(s) {
+    const k = keysOf(s).slice();
+    if (s.topic_folder !== '05_defensive-positioning' && Math.random() < SPOT_SHARE && !k.some((p) => OUTF.includes(p))) {
+      const o = keyCands(s).find((x) => x.of);
+      if (o) { if (k.length >= KEY_N) k[k.length - 1] = o.p; else k.push(o.p); }
+    }
+    return k;
+  }
+  // the players the viewer moves on this play
+  function ctlKeys() {
+    if (!cur) return [];
+    const m = modeOf(cur);
+    if (m === 'runner') return ['__runner'];
+    if (m !== 'fielders') return [];
+    if (asPos) return [asPos];
+    if (st.keys) return st.keys;
+    return cur.fielders.map((f) => f.position);
+  }
+  // ---------- the ball fielder goes first ----------
+  // With key players graded, the one fielding a batted ball isn't one of them. He runs to the ball on his
+  // own as it is hit (nobody else moves), and the player's turn starts when he gets there. On fly-ball
+  // priority plays he is the answer to "Who catches it?", so he goes once that is answered.
+  let bfTok = 0;
+  const isFlyQ = (s) => Array.isArray(s.priority_order) && !!s.fielder_who_catches;
+  function bfToRun(s) {
+    if (!st.keys || !s.ball_fielder || st.keys.includes(s.ball_fielder)) return null;
+    if (flightOf(s).type === 'throw' || !flightPlan(s).length) return null;
+    return s.fielders.find((f) => f.position === s.ball_fielder) || null;
+  }
+  function runBallFielder(withBall) {
+    const s = cur, f = s && bfToRun(s);
+    if (!f || st.bfAt) return;
+    const tok = ++bfTok, key = f.position;
+    const z = zonesFor(key)[0], pts = pathFor({ ...st.pos[key] }, z, f.path), end = pts[pts.length - 1];
+    const flightMs = withBall ? flightPlan(s).reduce((a, l) => a + l.T, 0) * 1000 : 0;
+    const T = reduceMotion ? 0 : Math.min(3000, Math.max(900, flightMs, pathLen(pts) * 9));
+    const finish = () => { st.pos[key] = { ...end }; st.bfAt = { ...end }; st.wait = false; moveToken(key, end); syncTools(); };
+    if (!T) { finish(); return; }
+    st.wait = true; st.waitUntil = performance.now() + T;
+    if (game.timer) game.deadline += T;
+    el('polyline', { points: pts.map((q) => `${q.x},${-q.y}`).join(' '), class: 'trail', 'stroke-width': S.u * 1.4 }, $('g-trails'));
+    syncTools();
+    const t0 = performance.now(), ease = (x) => 1 - Math.pow(1 - x, 2);
+    const step = (now) => {
+      if (tok !== bfTok || cur !== s) return;
+      if (st.revealed || st.checked) { st.wait = false; syncTools(); return; }
+      const k = Math.min(1, (now - t0) / T), q = pointAlong(pts, ease(k));
+      st.pos[key] = q; moveToken(key, q);
+      if (k < 1) requestAnimationFrame(step); else finish();
+    };
+    requestAnimationFrame(step);
+  }
+
+  function keysEditHtml(s) {
+    const set = Array.isArray(CFG.keys && CFG.keys[s.id]) && CFG.keys[s.id].length > 0, k = keysOf(s);
+    const btns = ORDER.filter((p) => s.fielders.some((f) => f.position === p))
+      .map((p) => `<button class="btn" type="button" data-key-pos="${p}" aria-pressed="${k.includes(p)}"${p === s.ball_fielder ? ' title="Fields the ball"' : ''}>${p}</button>`).join('');
+    return `<div class="keyed"><h3>Graded in tests</h3><div class="picks">${btns}</div>
+      <p class="src">${set ? 'Set by a coach. <button class="lk-x" type="button" data-key-pos="auto">Go back to the automatic pick</button>' : 'Picked automatically. Tap a position to add or remove it.'}${s.topic_folder === '05_defensive-positioning' ? '' : ' About one test play in five also grades an outfielder.'}</p></div>`;
+  }
+
+  function fromDugout() { return !!((asPos || keyOn()) && cur && cur.topic_folder === '05_defensive-positioning' && modeOf(cur) === 'fielders'); }
+
+  // ---------- rendering ----------
+  function renderAll() { renderField(); renderPanel(); renderBug(); updateCount(); syncTools(); }
+
+  function updateCount() {
+    const i = list.indexOf(cur);
+    const done = list.filter((s) => progress[progKey(s)]?.perfect).length;
+    $('count').textContent = `${i + 1} of ${list.length} \u00B7 ${done} perfect`;
+  }
+
+  function renderField() {
+    setViewBox();
+    measure();
+    ['g-trails', 'g-zone', 'g-ghosts', 'g-ball', 'g-runners', 'g-tokens', 'g-labels', 'g-edit'].forEach((g) => { $(g).innerHTML = ''; });
+    if (isFrames(cur) && !ed.on) { renderFrames(); return; }
+    const mode = modeOf(cur);
+
+    // the ball
+    const b = ballOf(cur), gb = $('g-ball');
+    if (!ed.on) drawBallTrack(cur, gb);
+    el('circle', { cx: b.x, cy: -b.y, r: S.ball, class: 'ball-pulse', 'stroke-width': S.u * 1.5 }, gb);
+    el('circle', { cx: b.x, cy: -b.y, r: S.ball, class: 'ball-core', 'stroke-width': S.u * 1.4 }, gb);
+    if (VIEW !== VB && !ed.on) {       // the ball is out of the picture: mark the edge it went past
+      const m = 7, q = { x: Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, b.x)), y: Math.max(-(VIEW.y + VIEW.h) + m, Math.min(-VIEW.y - VIEW.h * 0.17, b.y)) };
+      if (dist(q, b) > 1) {
+        el('circle', { cx: q.x, cy: -q.y, r: S.ball, class: 'ball-core', 'stroke-width': S.u * 1.4 }, gb);
+        const tx = el('text', { class: 'ptag', x: q.x, y: -q.y + S.F * 1.1, 'font-size': S.F * 0.8, 'stroke-width': S.u * 2.5 }, gb); tx.textContent = 'BALL';
+      }
+    }
+
+    // runners standing on base
+    const dragRunner = mode === 'runner' ? cur.runner_start.runner : null;
+    for (const r of cur.situation.runners || []) {
+      if (r === dragRunner) continue;
+      addRunner(r, offBase(r));
+    }
+    if (ed.on) { drawEdit(); return; }
+
+    // fielders
+    const ctl = ctlKeys();
+    for (const p of ORDER) {
+      const f = cur.fielders.find((x) => x.position === p);
+      if (!f) continue;
+      addToken(p, p, st.pos[p], mode === 'runner' || !ctl.includes(p));
+    }
+    if ((asPos || st.keys) && mode !== 'runner') ctl.forEach((p) => tokenEl(p)?.classList.add('me'));
+    if (mode === 'runner') addToken('__runner', dragRunner, st.pos.__runner, false, true);
+
+    if (st.checked || st.revealed) drawMarks();
+  }
+
+  // ---------- freeze-frame plays: leads, pick or pitch ----------
+  // A play with "format": "frames" is 2 to 4 frozen moments instead of one batted ball.
+  //   role "runner":  drag the runner to the lead you would take on each moment. frames[i].lead is the right spot.
+  //   role "defense": watch the runner over the moments, then answer s.ask (Pick or Pitch).
+  // These are practice only for now: games and unit tests leave them out (gamePlays, unitPlays).
+  const isFrames = (s) => !!s && s.format === 'frames';
+  const gamePlays = () => list.filter((s) => !isFrames(s));
+  const fr = { i: 0, res: [], pick: null, tok: 0 };     // the moment showing, each moment's result, the Pick/Pitch answer
+  const frKey = (i) => 'F' + i;                          // a moment's lead circle in the coach's saved circles
+  const frLabel = (k) => String(+String(k).slice(1) + 1);
+  const baseOfRunner = (s) => BASES[RUNNER_BASE[s.runner]];
+  const leadFeet = (s, p) => dist(p, baseOfRunner(s));
+  function frReset() {
+    fr.i = 0; fr.res = []; fr.pick = null; fr.tok++;
+    if (cur.role === 'runner') { const b = baseOfRunner(cur); st.pos.__runner = { x: b.x, y: b.y }; }
+  }
+  function leadZone(s, i) {
+    const L = (s.frames[i] && s.frames[i].lead) || { x: 0, y: 0, r: 2 };
+    const z = { x: L.x, y: L.y, r: L.r, kind: null, alt: null };
+    applyPlay(z, s.id, frKey(i));
+    return z;
+  }
+  // Where everyone stands on moment i: the start spots, then each moment's moves up to and including i.
+  function frState(s, i) {
+    const pos = {}, run = {}, tag = {};
+    for (const f of s.fielders) pos[f.position] = { x: f.start.x, y: f.start.y };
+    for (const r of s.situation.runners || []) run[r] = { x: BASES[RUNNER_BASE[r]].x, y: BASES[RUNNER_BASE[r]].y };
+    for (let k = 0; k <= i && k < s.frames.length; k++) {
+      const F = s.frames[k];
+      Object.assign(pos, F.fielders || {}); Object.assign(run, F.runners || {});
+      if (k === i) Object.assign(tag, F.tag || {});
+    }
+    return { pos, run, tag, ball: s.frames[i].ball || null };
+  }
+  const frDone = () => (cur.role === 'runner' ? fr.res.filter(Boolean).length === cur.frames.length : fr.pick !== null);
+
+  // The infield-only view: every freeze-frame play, and baserunning and pickoff plays where the ball
+  // and the player's own spots all sit inside the infield.
+  const fitsIn = (p) => !!p && p.x >= VB_IN.x + 8 && p.x <= VB_IN.x + VB_IN.w - 8 && -p.y >= VB_IN.y + 8 && -p.y <= VB_IN.y + VB_IN.h - 8;
+  function viewFor(s) {
+    if (!s) return VB;
+    if (isFrames(s)) return VB_BASE[s.runner] || VB_IN;
+    if (hasRoute(s)) return VB_IN;
+    if (ed.on || !/^0[34]_/.test(s.topic_folder)) return VB;
+    const f = flightOf(s);
+    if (!fitsIn(ballOf(s)) || (f.from && !fitsIn(ptOf(f.from)))) return VB;
+    if (modeOf(s) === 'runner') return fitsIn(s.runner_start) && fitsIn(s.runner_target) ? VB_IN : VB;
+    if (!asPos) return VB;
+    const me = s.fielders.find((x) => x.position === asPos);
+    return me && fitsIn(me.start) && fitsIn(coachZone(s, asPos)) ? VB_IN : VB;
+  }
+  function setViewBox() {
+    const v = viewFor(cur);
+    if (v === VIEW) return;
+    VIEW = v;
+    svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
+    svg.classList.toggle('zoomed', v !== VB);
+  }
+
+  // A ruler along the base path: a tick every 3 ft, a number every 6.
+  function drawRuler(s, parent) {
+    const b = baseOfRunner(s), n = BASES[BASE_SEQ[BASE_SEQ.indexOf(RUNNER_BASE[s.runner]) + 1]];
+    const d = dist(b, n), ux = (n.x - b.x) / d, uy = (n.y - b.y) / d;
+    let px = -uy, py = ux;                               // across the path, toward the middle of the infield
+    const mid = { x: 0, y: 63.6 };
+    if (dist({ x: b.x + ux * 15 + px, y: b.y + uy * 15 + py }, mid) > dist({ x: b.x + ux * 15 - px, y: b.y + uy * 15 - py }, mid)) { px = -px; py = -py; }
+    const g = el('g', { class: 'ruler' }, parent);
+    for (let ft = 3; ft <= 30; ft += 3) {
+      const x = b.x + ux * ft, y = b.y + uy * ft, big = ft % 6 === 0, h = big ? 2.2 : 1.3;
+      el('line', { x1: x, y1: -y, x2: x + px * h, y2: -(y + py * h), 'stroke-width': S.u * (big ? 1.6 : 1.1) }, g);
+      if (big) { const t = el('text', { x: x + px * (h + S.F * 0.7), y: -(y + py * (h + S.F * 0.7)), 'font-size': S.F * 0.85, 'stroke-width': S.u * 2.5 }, g); t.textContent = ft; }
+    }
+  }
+  function frFeetLabel(p, text) {
+    const t = el('text', { x: p.x, y: -p.y - S.R * 1.7, class: 'lbl', 'font-size': S.lbl, 'stroke-width': S.u * 3.5, 'text-anchor': 'middle' }, $('g-labels'));
+    t.textContent = text;
+  }
+  // The feet off the bag, shown above the runner while he is dragged.
+  function frReadout() {
+    if (!cur || !isFrames(cur) || cur.role !== 'runner' || ed.on) return;
+    $('g-labels').innerHTML = '';
+    frFeetLabel(st.pos.__runner, Math.round(leadFeet(cur, st.pos.__runner)) + ' ft');
+  }
+
+  function renderFrames() {
+    const s = cur, F = s.frames[fr.i], now = frState(s, fr.i), res = fr.res[fr.i], asRunner = s.role === 'runner';
+    drawRuler(s, $('g-zone'));
+    if (now.ball) el('circle', { cx: now.ball.x, cy: -now.ball.y, r: S.ball, class: 'ball-core', 'stroke-width': S.u * 1.4 }, $('g-ball'));
+    for (const pos of ORDER) {
+      if (!now.pos[pos]) continue;
+      const g = addToken(pos, pos, now.pos[pos], true);
+      g.classList.remove('dim');
+      if (!asRunner && s.position === pos) g.classList.add('me');
+      if (now.tag[pos]) { const t = el('text', { class: 'ptag', y: S.R * 1.75, 'font-size': S.F * 0.8, 'stroke-width': S.u * 2.5 }, g); t.textContent = now.tag[pos]; }
+    }
+    if (asRunner) {
+      const g = addToken('__runner', s.runner, st.pos.__runner, !!res, true);
+      g.classList.add('me'); g.classList.remove('dim');
+      if (res && !res.shown) g.classList.add(res.ok ? 'ok' : 'no');
+      frReadout();
+      // once the moment is checked, the right lead is drawn over the chip so it can't hide under it
+      if (res) { const z = leadZone(s, fr.i); el('circle', { cx: z.x, cy: -z.y, r: z.r, class: 'lzone' + (res.ok ? ' good' : ''), 'stroke-width': S.u * 1.6 }, $('g-labels')); }
+    } else {
+      for (const r in now.run) addRunner(r, now.run[r]);
+      if (F.feet && now.run[s.runner]) frFeetLabel(now.run[s.runner], F.feet + ' ft');
+    }
+  }
+
+  // Step to the next moment: fielders (and a watched runner) slide from where they were.
+  function frNext() {
+    if (fr.i >= cur.frames.length - 1) return;
+    const prev = frState(cur, fr.i);
+    fr.i++;
+    const tok = ++fr.tok, now = frState(cur, fr.i);
+    renderAll();
+    if (reduceMotion) return;
+    const movers = [];
+    for (const pos of ORDER) if (prev.pos[pos] && now.pos[pos] && dist(prev.pos[pos], now.pos[pos]) > 0.5) movers.push({ g: tokenEl(pos), a: prev.pos[pos], b: now.pos[pos] });
+    if (cur.role !== 'runner') for (const r in now.run) if (prev.run[r] && dist(prev.run[r], now.run[r]) > 0.5) movers.push({ g: $('g-runners').querySelector(`[data-runner="${r}"]`), a: prev.run[r], b: now.run[r] });
+    if (!movers.length) return;
+    const put = (m, q) => { if (m.g && m.g.isConnected) m.g.setAttribute('transform', `translate(${q.x},${-q.y})`); };
+    const t0 = performance.now(), T = 650;
+    for (const m of movers) put(m, m.a);
+    const step = (t) => {
+      if (tok !== fr.tok) return;
+      const k = Math.min(1, (t - t0) / T);
+      for (const m of movers) put(m, lerpP(m.a, m.b, easeOut(k, 2)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    setTimeout(() => { if (tok === fr.tok) for (const m of movers) put(m, m.b); }, T + 150);   // in case the tab was in the background
+  }
+
+  function frSaveProgress() {
+    const n = cur.role === 'runner' ? cur.frames.length : 1;
+    const okN = cur.role === 'runner' ? fr.res.filter((r) => r && r.ok).length : (cur.ask.options[fr.pick].correct ? 1 : 0);
+    const rec = progress[progKey(cur)] || {};
+    rec.best = Math.max(rec.best || 0, okN); rec.of = n; rec.perfect = rec.perfect || okN === n;
+    progress[progKey(cur)] = rec; saveProgress();
+    refreshPlayOption();
+  }
+  // Check the lead on this moment: the middle of the chip has to be inside the circle.
+  function frCheck(shown) {
+    if (cur.role !== 'runner' || fr.res[fr.i]) return;
+    const z = leadZone(cur, fr.i);
+    if (shown) st.pos.__runner = { x: z.x, y: z.y };
+    const p = st.pos.__runner, feet = leadFeet(cur, p), want = leadFeet(cur, z);
+    fr.res[fr.i] = { ok: !shown && dist(p, z) <= z.r, shown: !!shown, feet, want, side: Math.abs(feet - want) <= z.r };
+    if (frDone()) frSaveProgress();
+    renderAll();
+  }
+  function frShow() { frCheck(true); }
+  function frAnswer(i) {
+    if (cur.role !== 'defense' || fr.pick !== null || fr.i < cur.frames.length - 1) return;
+    fr.pick = i;
+    frSaveProgress();
+    renderAll();
+  }
+
+  function framesPanelHtml() {
+    const s = cur, n = s.frames.length, F = s.frames[fr.i], res = fr.res[fr.i], asRunner = s.role === 'runner', last = fr.i === n - 1;
+    const pNote = s.situation.player_note || '';
+    const cNote = rulesText(s.rule_sets) + (s.situation.notes ? ' \u00B7 ' + s.situation.notes : '');
+    let h = `<div class="eyebrow"><span class="chip">${esc(s.topic_name)}</span><span class="chip">${asRunner ? 'Leads' : 'Pick or pitch'}</span><span class="chip coach-only">${esc(LEVELS[s.level] || s.level)}</span><span class="chip coach-only ${esc(s.consensus)}" title="How much coaches agree on this play">${esc(s.consensus)}</span></div>
+      <h2>${esc(s.title)}</h2>
+      <div class="sit${pNote ? '' : ' coach-only'}"><div class="notes"><span class="coach-only">${esc(cNote)}</span><span class="player-only">${esc(pNote)}</span></div></div>
+      <div class="steps" aria-label="Moment ${fr.i + 1} of ${n}">${s.frames.map((_, k) => `<span class="${k === fr.i ? 'on' : ''}${asRunner && fr.res[k] ? (fr.res[k].ok ? ' ok' : ' no') : ''}">${k + 1}</span>`).join('')} of ${n}</div>
+      <div class="play"><span class="sr-only">${esc(situationText(s))}. </span><b>${esc(F.say)}</b></div>`;
+    const nextBtn = last ? '' : '<div><button class="btn primary" type="button" data-fr="next">Next moment</button></div>';
+    if (asRunner) {
+      if (!res) h += `<div class="task">You're the <b>${esc(RUNNER_NAME[s.runner])}</b>. Drag yourself to the lead you'd take right now, then press <b>Check my lead</b>.</div>`;
+      else {
+        const head = res.shown ? 'Here is the lead.' : res.ok ? 'Good lead.' : res.side ? 'Right distance, wrong side of the line.' : res.feet > res.want ? 'Too big.' : 'Too small.';
+        h += `<div class="fres ${res.ok ? 'ok' : 'no'}"><b>${head}</b>${res.shown ? '' : `You took ${Math.round(res.feet)} ft. `}${esc(F.label || '')}.<span class="why">${esc(F.why || '')}</span></div>${nextBtn}`;
+      }
+    } else {
+      if (fr.i === 0) h += `<div class="task">You're the <b>${esc((NAME[s.position] || '').toLowerCase())}</b>. Watch the runner on this pitch, then decide about the next one.</div>`;
+      if (!last) h += nextBtn;
+      else {
+        h += `<div class="q"><h3>${esc(s.ask.question)}</h3><div class="opts">${s.ask.options.map((o, i) => {
+          const picked = fr.pick !== null, cls = !picked ? '' : o.correct ? ' class="right"' : fr.pick === i ? ' class="wrong"' : '';
+          return `<button type="button" data-fr-opt="${i}"${cls}${picked ? ' disabled' : ''}>${esc(o.choice)}${picked && (o.correct || fr.pick === i) ? `<span class="why">${esc(o.why || '')}</span>` : ''}</button>`;
+        }).join('')}</div></div>`;
+      }
+    }
+    if (frDone()) {
+      if (asRunner) { const okN = fr.res.filter((r) => r && r.ok).length; h += `<div class="fres ${okN === n ? 'ok' : 'no'}"><b>${okN} of ${n} leads right</b></div>`; }
+      else h += `<div class="fres ${s.ask.options[fr.pick].correct ? 'ok' : 'no'}"><b>${s.ask.options[fr.pick].correct ? 'Good call.' : 'Not this time.'}</b></div>`;
+      const next = s.follow_up && ALL.find((x) => x.id === liveId(s.follow_up));
+      if (next) h += `<p>The play to call: <a href="#${esc(next.id)}">${esc(next.title)}</a></p>`;
+      h += `<div><h3>Remember</h3><ul class="rules">${(s.key_teaching_points || []).map((k) => `<li>${esc(k)}</li>`).join('')}</ul></div>
+        <div><button class="btn" type="button" data-fr="again">Start over</button></div>${sourcesHtml(s)}`;
+    }
+    return h;
+  }
+  function renderFrcap() {
+    const box = $('frcap');
+    const on = !!cur && isFrames(cur) && !game.on && !ed.on && !syl.on && !lk.review;
+    box.hidden = !on;
+    if (!on) { box.innerHTML = ''; return; }
+    const s = cur, n = s.frames.length, F = s.frames[fr.i], res = fr.res[fr.i], asRunner = s.role === 'runner', last = fr.i === n - 1;
+    let h = `<div class="steps" aria-hidden="true">${s.frames.map((_, k) => `<span class="${k === fr.i ? 'on' : ''}${asRunner && fr.res[k] ? (fr.res[k].ok ? ' ok' : ' no') : ''}">${k + 1}</span>`).join('')}</div><span class="say">${esc(F.say)}</span>`;
+    const nextBtn = '<button class="btn primary" type="button" data-fr="next">Next moment</button>';
+    const againBtn = '<button class="btn" type="button" data-fr="again">Start over</button>';
+    if (asRunner) {
+      if (res) h += `<span class="res ${res.ok ? 'ok' : 'no'}">${res.shown ? 'Here is the lead.' : res.ok ? 'Good lead.' : res.side ? 'Wrong side of the line.' : res.feet > res.want ? 'Too big.' : 'Too small.'}</span>${last ? againBtn : nextBtn}`;
+    } else if (!last) h += nextBtn;
+    else if (fr.pick === null) h += s.ask.options.map((o, i) => `<button class="btn primary" type="button" data-fr-opt="${i}">${esc(String(o.choice).split(':')[0])}</button>`).join('');
+    else h += `<span class="res ${s.ask.options[fr.pick].correct ? 'ok' : 'no'}">${s.ask.options[fr.pick].correct ? 'Good call.' : 'Not this time.'}</span>${againBtn}`;
+    box.innerHTML = h;
+  }
+  function frEdInfoHtml(key, z) {
+    const i = +String(key).slice(1), F = cur.frames[i] || {};
+    return `<div class="row"><span class="big">${esc(frLabel(key))}</span><span>Moment ${i + 1}: ${esc(F.say || '')}</span></div>
+      <div class="src">${esc(F.label || '')}. The middle of the circle is ${Math.round(leadFeet(cur, z))} ft off the bag.</div>
+      <div class="row"><b>${round1(z.r * 2)} ft across</b>
+        <button class="btn small" type="button" data-act="smaller" aria-label="Make the circle smaller">\u2212</button>
+        <button class="btn small" type="button" data-act="bigger" aria-label="Make the circle bigger">+</button>
+        <button class="btn small" type="button" data-act="reset-one">Reset this moment</button></div>
+      <div class="src">A lead counts when the middle of the runner's chip is inside the circle. Changes apply to this play only.</div>`;
+  }
+  const frClick = (e) => {
+    if (!cur || !isFrames(cur) || ed.on || game.on) return;
+    const b = e.target.closest('[data-fr]');
+    if (b) { if (b.dataset.fr === 'next') frNext(); else if (b.dataset.fr === 'again') { frReset(); renderAll(); } return; }
+    const o = e.target.closest('[data-fr-opt]');
+    if (o) frAnswer(+o.dataset.frOpt);
+  };
+  panel.addEventListener('click', frClick);
+  $('frcap').addEventListener('click', frClick);
+
+  function offBase(r) {
+    const b = BASES[RUNNER_BASE[r]];
+    const nxt = BASES[BASE_SEQ[BASE_SEQ.indexOf(RUNNER_BASE[r]) + 1]];
+    const d = dist(b, nxt);
+    return { x: b.x + (nxt.x - b.x) / d * 11, y: b.y + (nxt.y - b.y) / d * 11 };
+  }
+
+  // Runners glow for GLOW_MS after a play opens. The field is redrawn often, so each redraw picks the
+  // animation up where it was (a negative delay) and the glow does not start over.
+  let glowAt = -1e9;
+  const GLOW_MS = 2700;
+  function addGlow(g, r) {
+    const dt = performance.now() - glowAt;
+    if (reduceMotion || ed.on || dt < 0 || dt >= GLOW_MS) return;
+    const delay = `animation-delay:${-Math.round(dt)}ms`;
+    el('circle', { class: 'r-flash', r: r * 1.55, style: `${delay};filter:blur(${(S.u * 4).toFixed(2)}px)` }, g);
+    el('circle', { class: 'r-glow', r, 'stroke-width': S.u * 2.5, style: delay }, g);
+  }
+
+  function addRunner(r, p) {
+    const g = el('g', { class: 'tok runner locked', 'data-runner': r, transform: `translate(${p.x},${-p.y})` }, $('g-runners'));
+    addGlow(g, S.RR);
+    el('circle', { class: 'body', r: S.RR, 'stroke-width': S.u * 1.5 }, g);
+    const t = el('text', { 'font-size': S.RF }, g); t.textContent = r;
+    return g;
+  }
+
+  function addToken(key, text, p, locked, isRunner) {
+    const spent = game.on && game.phase === 'play' && game.used[key];
+    const g = el('g', { class: 'tok' + (locked ? ' locked dim' : '') + (spent ? ' locked spent' : '') + (isRunner ? ' runner' : ''), 'data-key': key, transform: `translate(${p.x},${-p.y})` }, $('g-tokens'));
+    if (!locked) {
+      g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', (isRunner ? `You, the ${RUNNER_NAME[text] || text}` : NAME[text]) + '. Drag to move, or use the arrow keys.');
+    }
+    el('circle', { class: 'hit', r: S.H }, g);
+    if (isRunner) addGlow(g, S.R);
+    el('circle', { class: 'body', r: isRunner ? S.R * 0.95 : S.R, 'stroke-width': S.u * 2 }, g);
+    const t = el('text', { 'font-size': S.F }, g); t.textContent = text;
+    if (st.selected === key) g.classList.add('sel');
+    return g;
+  }
+
+  function tokenEl(key) { return $('g-tokens').querySelector(`[data-key="${CSS.escape(key)}"]`); }
+  function moveToken(key, p) { const g = tokenEl(key); if (g) g.setAttribute('transform', `translate(${p.x},${-p.y})`); }
+
+  // ---------- acceptance zones ----------
+  // A coach's saved changes sit on top of the computed circles (see "coach circles" below):
+  // a per-position size, a move/resize for every play where he does the same job (kind),
+  // and a move/resize for one play. Stored radii are before the position's size is applied.
+  function zonesFor(key) {
+    const main = coachZone(cur, key);
+    if (key === '__runner' || isFrames(cur)) return [main];
+    const f = cur.fielders.find((x) => x.position === key);
+    if (f.zone) return [main];
+    return [main, ...(f.alternates || []).map((a) => ({ x: a.x, y: a.y, r: main.r, alt: a }))];
+  }
+
+  function coachZone(s, key) {
+    if (isFrames(s)) return leadZone(s, key === '__runner' ? fr.i : +String(key).slice(1));
+    if (isGate(key)) return gateZone(s, gateIx(key));
+    if (key === '__runner') {
+      const t = s.runner_target;
+      const z = { x: t.x, y: t.y, r: Math.max(t.tolerance_ft || MIN_TOL, MIN_TOL), kind: null, alt: null };
+      applyPlay(z, s.id, key);
+      return z;
+    }
+    const f = s.fielders.find((x) => x.position === key);
+    const b = f.zone ? { x: f.zone.x, y: f.zone.y, r: f.zone.r || OF_BACKUP_R, kind: null } : mainZone(s, f);
+    const z = { x: b.x, y: b.y, r: b.r, kind: b.kind, alt: null, base: b };
+    const k = b.kind && CFG.kinds[key + '|' + b.kind];
+    if (k) {
+      if (MOVABLE(b.kind) && num(k.dx) !== null && num(k.dy) !== null) { z.x += k.dx; z.y += k.dy; }
+      if (num(k.r) > 0) z.r = k.r;
+    }
+    applyPlay(z, s.id, key);
+    z.r *= scaleOf(key);
+    return z;
+  }
+  function applyPlay(z, id, key) {
+    const p = CFG.plays[id]?.[key];
+    if (!p) return;
+    if (num(p.x) !== null && num(p.y) !== null && z.kind !== 'ball' && z.kind !== 'line') { z.x = p.x; z.y = p.y; }
+    if (num(p.r) > 0) z.r = p.r;
+  }
+
+  // Where the ball is: a coach can drag it to a new spot on any play (saved in CFG.balls).
+  function ballOf(s) {
+    const b = CFG.balls?.[s.id];
+    return b && num(b.x) !== null && num(b.y) !== null ? { x: b.x, y: b.y } : { x: s.trigger.ball.x, y: s.trigger.ball.y };
+  }
+  const CUT_FRAC = 0.65, RELAY_FRAC = 0.45;   // cutoff and lead relay, share of the way from the ball
+  const cutFrac = () => (num(CFG.cutFrac) > 0 && CFG.cutFrac < 1 ? CFG.cutFrac : CUT_FRAC);
+  const relayFrac = () => (num(CFG.relayFrac) > 0 && CFG.relayFrac < 1 ? CFG.relayFrac : RELAY_FRAC);
+  const fracOf = (sp) => (sp.role === 'relay' ? relayFrac() : cutFrac());
+  // Cut men sit on the straight line from the ball to the base they're lining up (data: line_spots).
+  //   frac: the cut man / lead relay, that share of the way from the ball (the coach's setting wins).
+  //   behind + ft: the trailer, that many feet past the lead toward the base.
+  //   ft_from_base: that many feet from the base toward the ball (negative = behind the base, e.g. a backup).
+  function lineSpot(s, pos, depth = 0) {
+    const sp = (s.line_spots || []).find((x) => x.fielder === pos);
+    const base = sp && BASES[sp.base];
+    if (!base || depth > 3) return null;
+    const ball = ballOf(s);
+    let from = ball, d;
+    if (sp.behind) { from = lineSpot(s, sp.behind, depth + 1); if (!from) return null; d = num(sp.ft) ?? 25; }
+    const L = dist(from, base) || 1, ux = (base.x - from.x) / L, uy = (base.y - from.y) / L;
+    if (!sp.behind) d = num(sp.frac) !== null ? fracOf(sp) * L : L - (num(sp.ft_from_base) ?? 0);
+    return { x: from.x + ux * d, y: from.y + uy * d, from, base: sp.base, spec: sp };
+  }
+
+  function mainZone(s, f) {
+    const t = f.target, tol = Math.max(f.tolerance_ft || MIN_TOL, MIN_TOL);
+    // the fielder who fields or catches it goes to the ball itself
+    if (s.ball_fielder === f.position) { const b = ballOf(s); return { x: b.x, y: b.y, r: BALL_R, kind: 'ball' }; }
+    const ls = lineSpot(s, f.position);
+    if (ls) return { x: ls.x, y: ls.y, r: tol, kind: 'line' };
+    if (!['LF', 'CF', 'RF'].includes(f.position)) return { x: t.x, y: t.y, r: tol, kind: null };
+    const R = OF_BACKUP_R;
+    // Backing up first or third: the circle sits just past the bag (the bag itself stays outside),
+    // straddling the foul line when his spot is near the line.
+    for (const [b, side] of [['1B', 1], ['3B', -1]]) {
+      const bag = BASES[b];
+      if (dist(t, bag) > 45) continue;
+      const offLine = Math.abs(t.x * side - t.y) / Math.SQRT2;
+      let ux, uy;
+      if (offLine <= 20) { ux = side / Math.SQRT2; uy = 1 / Math.SQRT2; }
+      else { const d = dist(t, bag) || 1; ux = (t.x - bag.x) / d; uy = (t.y - bag.y) / d; }
+      const k = Math.max(R + 3, (t.x - bag.x) * ux + (t.y - bag.y) * uy);
+      return { x: bag.x + ux * k, y: bag.y + uy * k, r: R, kind: `backup-${b}-${offLine <= 20 ? 'line' : 'throw'}` };
+    }
+    // Backing up second from the grass: the front of the circle sits on the back edge of the
+    // infield dirt. (An outfielder sent onto the dirt to cover second keeps his own spot.)
+    const rub = { x: 0, y: 60.5 };
+    if (dist(t, BASES['2B']) <= 70 && t.y > BASES['2B'].y && dist(t, rub) >= DIRT_R - 10) {
+      const d = dist(t, rub), k = Math.max(d, DIRT_R + R);
+      return { x: (t.x - rub.x) / d * k, y: rub.y + (t.y - rub.y) / d * k, r: R, kind: 'backup-2B' };
+    }
+    return { x: t.x, y: t.y, r: R, kind: null };
+  }
+
+  function zoneHit(key, p) {
+    let best = null;
+    // the chip counts as soon as any part of it touches the circle
+    const reach = S.reach || 0;
+    for (const z of zonesFor(key)) { const d = dist(p, z); if (d <= z.r + reach && (!best || d / z.r < best.d / best.z.r)) best = { z, d }; }
+    return best;
+  }
+
+  // ---------- the runner's route ----------
+  // A baserunning play can name the path he runs (runner_path) and the spots he has to pass on the
+  // way (runner_gates, in order): the banana before first, the inside corner of a base. The drag is
+  // followed, and a right ending spot does not count if he cut across the infield to get there.
+  // A coach can move or resize a gate on one play in Edit circles (saved as CFG.plays[id].G0, G1, ...).
+  const isGate = (k) => /^G[0-9]+$/.test(String(k));
+  const gateIx = (k) => +String(k).slice(1);
+  function gateZone(s, i) {
+    const g = s.runner_gates[i], z = { x: g.x, y: g.y, r: g.r, kind: null, alt: null };
+    applyPlay(z, s.id, 'G' + i);
+    return z;
+  }
+  const hasRoute = (s) => !!s && modeOf(s) === 'runner' && Array.isArray(s.runner_gates) && s.runner_gates.length > 0;
+  const routeOf = (s) => (hasRoute(s) ? s.runner_gates.map((g, i) => { const z = gateZone(s, i); return { ...g, x: z.x, y: z.y, r: z.r }; }) : []);
+  function segDist(c, a, b) {            // how close the straight move from a to b comes to c
+    const vx = b.x - a.x, vy = b.y - a.y, L = vx * vx + vy * vy;
+    const k = L ? Math.max(0, Math.min(1, ((c.x - a.x) * vx + (c.y - a.y) * vy) / L)) : 0;
+    return Math.hypot(c.x - (a.x + vx * k), c.y - (a.y + vy * k));
+  }
+  function trackRoute(a, b) {
+    const gates = routeOf(cur);
+    if (!gates.length) return;
+    st.gates = st.gates || [];
+    for (let i = 0; i < gates.length; i++) {
+      if (st.gates[i]) continue;
+      if (segDist(gates[i], a, b) <= gates[i].r) st.gates[i] = true; else break;   // in order: stop at the first one not reached
+    }
+  }
+  const routeMissed = () => routeOf(cur).filter((_, i) => !(st.gates && st.gates[i]));
+  // The whole run for Show me and for the dashed line after a wrong route.
+  // A moved gate (or a moved ending spot) takes the path with it: each point on the path shifts by
+  // the moves of what is near it, the closer the more, and the start stays put.
+  function runnerRoute(end) {
+    const s = cur.runner_start, from = { x: s.x, y: s.y }, t = cur.runner_target, raw = cur.runner_gates || [];
+    const pins = [{ p: from, dx: 0, dy: 0 }, { p: t, dx: end.x - t.x, dy: end.y - t.y }];
+    routeOf(cur).forEach((g, i) => pins.push({ p: raw[i], dx: g.x - raw[i].x, dy: g.y - raw[i].y }));
+    if (!pins.some((a) => Math.abs(a.dx) > 0.01 || Math.abs(a.dy) > 0.01)) return pathFor(from, end, cur.runner_path || []);
+    const way = (cur.runner_path || []).map((q) => {
+      let sw = 0, sx = 0, sy = 0;
+      for (const a of pins) {
+        const d = dist(q, a.p);
+        if (d < 0.7) return { x: round1(q.x + a.dx), y: round1(q.y + a.dy) };
+        const w = 1 / (d * d); sw += w; sx += w * a.dx; sy += w * a.dy;
+      }
+      return { x: round1(q.x + sx / sw), y: round1(q.y + sy / sw) };
+    });
+    return pathFor(from, end, way);
+  }
+  function drawRoute(parent) {
+    const pts = runnerRoute(zonesFor('__runner')[0]);
+    el('polyline', { points: pts.map((q) => `${q.x},${-q.y}`).join(' '), class: 'trail route', 'stroke-width': S.u * 2.4 }, parent);
+    for (const g of routeOf(cur)) el('circle', { cx: g.x, cy: -g.y, r: g.r, class: 'zone', 'stroke-width': S.u * 1.2 }, parent);
+  }
+
+  // ---------- checking ----------
+  function evalOne(key, p) {
+    const hit = zoneHit(key, p);
+    if (hit) return { ok: true, d: 0, alt: hit.z.alt };
+    const main = zonesFor(key)[0];
+    return { ok: false, d: Math.max(0, dist(p, main) - main.r - (S.reach || 0)), alt: null };
+  }
+
+  function check() {
+    if (!cur) return;
+    if (isFrames(cur)) { frCheck(); return; }
+    lk.review = false; syl.on = false;
+    st.checked = true; st.revealed = false;
+    const mode = modeOf(cur);
+    const res = {};
+    if (mode === 'runner') {
+      const r = evalOne('__runner', st.pos.__runner), miss = routeMissed();
+      if (miss.length) { r.spot = r.ok; r.ok = false; r.route = miss[0]; }   // right spot, wrong way there
+      res.__runner = r;
+    }
+    else { const ctl = ctlKeys(); for (const f of cur.fielders) if (ctl.includes(f.position)) res[f.position] = evalOne(f.position, st.pos[f.position]); }
+    st.results = res;
+    const vals = Object.values(res), okN = vals.filter((r) => r.ok).length;
+    const rec = progress[progKey(cur)] || {};
+    rec.best = Math.max(rec.best || 0, okN); rec.of = vals.length; rec.perfect = rec.perfect || okN === vals.length;
+    progress[progKey(cur)] = rec; saveProgress();
+    refreshPlayOption();
+    if (game.on && game.phase === 'play') gameAfterCheck();
+    renderField(); renderPanel(); updateCount(); syncTools();
+  }
+
+  function refreshPlayOption() {
+    const o = [...$('f-play').options].find((x) => x.value === cur.id);
+    if (o) o.textContent = (progress[progKey(cur)]?.perfect ? '\u2713 ' : '') + cur.title;
+  }
+
+  function drawMarks() {
+    const gg = $('g-ghosts');
+    const mode = modeOf(cur);
+    if (st.checked && st.results?.__runner?.route) drawRoute(gg);
+    const items = mode === 'runner'
+      ? [{ key: '__runner', text: cur.runner_start.runner }]
+      : cur.fielders.map((f) => ({ key: f.position, text: f.position }));
+    for (const it of items) {
+      const r = st.results?.[it.key];
+      const g = tokenEl(it.key);
+      if (st.checked && r && g) g.classList.add(r.ok ? 'ok' : 'no');
+      if (st.checked && r && !r.ok) {
+        const p = st.pos[it.key], z = zonesFor(it.key)[0];
+        drawZone(z, gg);
+        el('line', { x1: p.x, y1: -p.y, x2: z.x, y2: -z.y, class: 'miss', 'stroke-width': S.u * 1.4 }, gg);
+        el('circle', { cx: z.x, cy: -z.y, r: S.R, class: 'ghost', 'stroke-width': S.u * 1.6 }, gg);
+        const tx = el('text', { x: z.x, y: -z.y, class: 'ghost-t', 'font-size': S.F }, gg); tx.textContent = it.text;
+      }
+    }
+    if (st.selected) showLabel(st.selected);
+  }
+
+  function drawZone(z, parent) {
+    el('circle', { cx: z.x, cy: -z.y, r: z.r, class: 'zone', 'stroke-width': S.u * 1.5 }, parent);
+  }
+
+  function showLabel(key) {
+    const gl = $('g-labels'); gl.innerHTML = ''; $('g-zone').innerHTML = '';
+    if (!(st.checked || st.revealed)) return;
+    const mode = modeOf(cur);
+    let label;
+    if (key === '__runner') label = cur.runner_target.label;
+    else { const f = cur.fielders.find((x) => x.position === key); if (!f) return; label = f.target.label; }
+    if (mode === 'runner' && key !== '__runner' && !st.revealed) return;
+    const z = zonesFor(key)[0];
+    if (!st.results?.[key] || st.results[key].ok) drawZone(z, $('g-zone'));
+    const p = st.revealed ? st.pos[key] : z;
+    const below = p.y > 300;
+    const t = el('text', { x: p.x, y: -p.y + (below ? S.R * 2.2 : -S.R * 1.6), class: 'lbl', 'font-size': S.lbl, 'stroke-width': S.u * 3.5, 'text-anchor': 'middle' }, gl);
+    t.textContent = label;
+    // keep the label inside the field
+    const bb = t.getBBox();
+    if (bb.x < VIEW.x + 4) t.setAttribute('x', p.x + (VIEW.x + 4 - bb.x));
+    if (bb.x + bb.width > VIEW.x + VIEW.w - 4) t.setAttribute('x', p.x - (bb.x + bb.width - (VIEW.x + VIEW.w - 4)));
+  }
+
+  function select(key) {
+    st.selected = key;
+    $('g-tokens').querySelectorAll('.tok').forEach((g) => g.classList.toggle('sel', g.dataset.key === key));
+    panel.querySelectorAll('.jobs li').forEach((li) => li.classList.toggle('sel', li.dataset.key === key));
+    showLabel(key);
+  }
+
+  // ---------- show the answer (animated) ----------
+  function pathFor(start, target, waypoints) {
+    const pts = [start];
+    for (const w of waypoints || []) pts.push({ x: w.x, y: w.y });
+    if (!pts.length || dist(pts[pts.length - 1], target) > 0.01) pts.push({ x: target.x, y: target.y });
+    return pts;
+  }
+  function pointAlong(pts, f) {
+    if (pts.length < 2) return pts[0];
+    const seg = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) { const d = dist(pts[i - 1], pts[i]); seg.push(d); total += d; }
+    if (total === 0) return pts[pts.length - 1];
+    let want = total * f;
+    for (let i = 0; i < seg.length; i++) {
+      if (want <= seg[i] || i === seg.length - 1) { const k = seg[i] ? Math.min(1, want / seg[i]) : 1; return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * k, y: pts[i].y + (pts[i + 1].y - pts[i].y) * k }; }
+      want -= seg[i];
+    }
+    return pts[pts.length - 1];
+  }
+  // A runner's route for Show me. "to" equal to "from" = holds or gets back safely. An out stops
+  // where out_at says: his own base (picked off diving back), a base ahead (tagged or forced just
+  // short of it), "rundown" (hung up, tagged going back) or "caught" (batter out on a catch).
+  const lerp = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+  const NEXT_BASE = { home: '1B', '1B': '2B', '2B': '3B', '3B': 'home' };
+  function runnerPath(m) {
+    const from = m.from, f = BASES[from], n = BASES[NEXT_BASE[from]];
+    const start = m.runner === 'BR' ? BASES.home : offBase(m.runner);
+    const pts = [start];
+    const walkTo = (to, shortBy) => { // run base to base, stopping shortBy of the last one
+      let b = from;
+      for (let i = 0; i < 4 && b !== to; i++) {
+        const nb = NEXT_BASE[b];
+        pts.push(nb === to && shortBy ? lerp(BASES[b], BASES[nb], 1 - shortBy) : BASES[nb]);
+        b = nb;
+      }
+    };
+    if (m.to !== 'out') {
+      if (m.to === from) { if (from !== 'home') pts.push(f); return pts; }
+      walkTo(m.to, 0);
+      return pts;
+    }
+    const at = m.out_at || (m.runner === 'BR' ? '1B' : NEXT_BASE[from]);
+    if (at === 'caught') { pts.push(lerp(BASES.home, BASES['1B'], 0.35)); return pts; }
+    if (at === from) { if (from !== 'home') pts.push(lerp(f, n, 0.2), lerp(f, n, 0.05)); return pts; }
+    if (at === 'rundown') { pts.push(lerp(f, n, 0.55), lerp(f, n, 0.3), lerp(f, n, 0.45), lerp(f, n, 0.22)); return pts; }
+    walkTo(at, 0.05);
+    return pts;
+  }
+  const pathLen = (pts) => pts.reduce((t, p, i) => (i ? t + dist(pts[i - 1], p) : 0), 0);
+
+  // ---------- the ball's flight ----------
+  // trigger.ball.flight.type: ground | bunt | line | fly | pop | throw | pitch | none.
+  // Seen from above and behind home: a ball in the air rises up the screen and grows, while its
+  // shadow stays on the ground. Grounders hop and stay small; fly balls climb and swell.
+  const FLIGHT_WORD = { ground: 'Ground ball', bunt: 'Bunt', line: 'Line drive', fly: 'Fly ball', pop: 'Pop-up', throw: 'Throw', pitch: 'Pitch' };
+  const HOME_PT = { x: 0, y: 1 };
+  const flightOf = (s) => s.trigger.ball.flight || { type: 'none' };
+  const ptOf = (a) => (Array.isArray(a) ? { x: a[0], y: a[1] } : a);
+  const lerpP = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+  const easeOut = (t, k) => 1 - Math.pow(1 - t, k);
+
+  // one or two legs, each: from, to, seconds, ground(t)->share of the way, height(t)->feet
+  function flightPlan(s) {
+    const f = flightOf(s), end = ballOf(s);
+    const from = f.from ? ptOf(f.from) : HOME_PT;
+    const d = dist(from, end);
+    const hops = (n, amp) => (t) => Math.abs(Math.sin(Math.PI * n * t)) * amp * Math.pow(1 - t, 1.4);
+    switch (f.type) {
+      case 'ground': return [{ a: from, b: end, T: Math.min(1.9, Math.max(0.7, d / 115)), g: (t) => easeOut(t, 1.5), h: hops(3, 5) }];
+      case 'bunt': return [{ a: from, b: end, T: 1.3, g: (t) => easeOut(t, 2.6), h: hops(1, 2.5) }];
+      case 'line': {
+        const L = Math.max(0.3, Math.min(1, num(f.land) ?? 1)), mid = lerpP(from, end, L), H = Math.min(14, 4 + d * 0.03);
+        const legs = [{ a: from, b: mid, T: Math.max(0.45, d * L / 190), g: (t) => t, h: (t) => 4 * H * t * (1 - t), air: true }];
+        if (L < 1) legs.push({ a: mid, b: end, T: Math.max(0.5, d * (1 - L) / 80), g: (t) => easeOut(t, 1.8), h: hops(2, 4) });
+        return legs;
+      }
+      case 'fly': { const H = Math.min(110, 30 + d * 0.38); return [{ a: from, b: end, T: Math.min(3, 1.4 + d / 190), g: (t) => t, h: (t) => 4 * H * t * (1 - t), air: true }]; }
+      case 'pop': return [{ a: from, b: end, T: 2.4, g: (t) => t, h: (t) => 4 * 105 * t * (1 - t), air: true }];
+      case 'throw': return [{ a: from, b: end, T: Math.min(1, Math.max(0.35, d / 150)), g: (t) => t, h: (t) => 4 * 5 * t * (1 - t), air: true }];
+      case 'pitch': {
+        const via = f.via ? ptOf(f.via) : null;
+        const legs = [{ a: from, b: via || end, T: 0.5, g: (t) => t, h: (t) => 4 * 3 * t * (1 - t), air: true }];
+        if (via) legs.push({ a: via, b: end, T: Math.max(0.5, dist(via, end) / 60), g: (t) => easeOut(t, 1.8), h: hops(2, 3) });
+        return legs;
+      }
+      default: return [];
+    }
+  }
+  function drawBallTrack(s, parent) {
+    for (const leg of flightPlan(s)) {
+      el('line', { x1: leg.a.x, y1: -leg.a.y, x2: leg.b.x, y2: -leg.b.y, class: 'btrack' + (leg.air ? ' air' : ''), 'stroke-width': S.u * 1.6 }, parent);
+    }
+  }
+  let flightTok = 0;
+  function stopFlight() { flightTok++; $('g-flight').innerHTML = ''; $('g-ball').classList.remove('waiting'); }
+  function flyBall() {
+    stopFlight();
+    const tok = flightTok;
+    if (!cur || ed.on || reduceMotion) return;
+    const legs = flightPlan(cur);
+    if (!legs.length) return;
+    const gf = $('g-flight'), gb = $('g-ball');
+    gb.classList.add('waiting');
+    const sh = el('ellipse', { class: 'fshadow', rx: S.ball * 1.1, ry: S.ball * 0.7 }, gf);
+    const ball = el('circle', { class: 'fball', r: S.ball, 'stroke-width': S.u * 1.3 }, gf);
+    const total = legs.reduce((t, l) => t + l.T, 0) * 1000;
+    const t0 = performance.now();
+    const done = () => { gb.classList.remove('waiting'); sh.remove(); ball.remove(); };
+    const step = (now) => {
+      if (tok !== flightTok || !ball.isConnected) { if (tok === flightTok) gb.classList.remove('waiting'); sh.remove(); ball.remove(); return; }
+      let e = Math.min(total, now - t0), i = 0;
+      while (i < legs.length - 1 && e > legs[i].T * 1000) { e -= legs[i].T * 1000; i++; }
+      const leg = legs[i], t = Math.min(1, e / (leg.T * 1000));
+      const g = lerpP(leg.a, leg.b, leg.g(t)), h = Math.max(0, leg.h(t));
+      const k = 1 + Math.min(h, 110) / 42;
+      sh.setAttribute('cx', g.x); sh.setAttribute('cy', -g.y);
+      sh.setAttribute('opacity', String(Math.max(0.15, 0.45 - h / 300)));
+      ball.setAttribute('cx', g.x); ball.setAttribute('cy', -g.y - h * 0.55);
+      ball.setAttribute('r', S.ball * k);
+      if (now - t0 >= total) { done(); return; }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function showAnswer() {
+    if (!cur) return;
+    if (isFrames(cur)) { frShow(); return; }
+    lk.review = false; syl.on = false;
+    st.revealed = true; st.checked = false; st.results = null;
+    const token = ++st.animating;
+    const mode = modeOf(cur);
+    renderField();
+    flyBall();
+    const tr = $('g-trails');
+    const moves = [];
+    for (const f of cur.fielders) {
+      const from = { ...st.pos[f.position] };
+      const z = zonesFor(f.position)[0];
+      const pts = pathFor(from, z, f.path);
+      moves.push({ key: f.position, pts });
+      if (dist(from, z) > 2) el('polyline', { points: pts.map((p) => `${p.x},${-p.y}`).join(' '), class: 'trail', 'stroke-width': S.u * 1.4 }, tr);
+    }
+    if (mode === 'runner') {
+      const pts = runnerRoute(zonesFor('__runner')[0]);
+      st.pos.__runner = { ...pts[0] }; moveToken('__runner', pts[0]);
+      moves.push({ key: '__runner', pts, T: reduceMotion ? 0 : Math.min(3600, Math.max(1500, pathLen(pts) * 18)), even: pts.length > 2 });
+      drawRoute(tr);
+    }
+    // runners run their bases
+    const runMoves = [];
+    const dragRunner = mode === 'runner' ? cur.runner_start.runner : null;
+    for (const m of cur.runners_movement || []) {
+      if (m.runner === dragRunner || !BASES[m.from]) continue;
+      if (m.to !== 'out' && !BASES[m.to]) continue;
+      let g = $('g-runners').querySelector(`[data-runner="${m.runner}"]`);
+      if (!g) g = addRunner(m.runner, BASES[m.from]);
+      const pts = runnerPath(m);
+      runMoves.push({ g, pts, out: m.to === 'out', T: reduceMotion ? 0 : Math.min(2400, Math.max(1100, pathLen(pts) * 11)) });
+    }
+    const T = reduceMotion ? 0 : 1300;
+    const t0 = performance.now();
+    const ease = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+    const markOut = (m) => { m.g.classList.add('is-out'); const s = S.RR * 0.85; el('path', { d: `M${-s},${-s} L${s},${s} M${s},${-s} L${-s},${s}`, class: 'out-x', 'stroke-width': S.u * 2.6 }, m.g); };
+    const step = (now) => {
+      if (token !== st.animating) return;
+      const el0 = now - t0;
+      const k = T ? Math.min(1, el0 / T) : 1, e = ease(k);
+      let busy = k < 1;
+      for (const m of moves) {
+        const km = m.T ? Math.min(1, el0 / m.T) : k;
+        const p = pointAlong(m.pts, m.even ? km : ease(km)); st.pos[m.key] = p; moveToken(m.key, p);
+        if (km < 1) busy = true;
+      }
+      for (const m of runMoves) {
+        if (m.done) continue;
+        const km = m.T ? Math.min(1, el0 / m.T) : 1;
+        const p = pointAlong(m.pts, m.pts.length > 2 ? km : ease(km));
+        m.g.setAttribute('transform', `translate(${p.x},${-p.y})`);
+        if (km >= 1) { m.done = true; if (m.out) markOut(m); } else busy = true;
+      }
+      if (busy) requestAnimationFrame(step);
+      else if (st.selected) showLabel(st.selected);
+    };
+    requestAnimationFrame(step);
+    renderPanel();
+  }
+
+  // ---------- game mode ----------
+  // A game of 6, 12 or 18 plays from the current filters. No quiz questions: just the plays.
+  // Fielder plays: each graded key player in his circle earns an equal share of 1 point (0.2 each when five are graded). Baserunning plays: 1 if the runner ends up
+  // in the right spot and his first answer is right, else 0. Each player can be dragged only once.
+  const ROUND_CHOICES = [6, 12, 18], CLOCK_FIELDERS = 45, CLOCK_RUNNER = 25;
+  const game = { on: false, phase: null, rounds: 12, deck: [], i: 0, points: 0, possible: 0, log: [], used: {}, kbd: {}, last: null, clock: false, timer: null, deadline: 0, newBest: false };
+  let best = {};   // best points for each game length: { "6": 5.4, "12": 9.8, ... }
+  try { const b0 = JSON.parse(localStorage.getItem('wdig-game') || '{}') || {}; if (isObj(b0.byLength)) best = b0.byLength; } catch (e) { /* keep defaults */ }
+  const bestKey = (n) => `${n}@key`;   // kept apart for each game length (games grade the key players)
+  const bestFor = (n) => num(best[bestKey(n)]) ?? 0;
+  const saveBest = () => { try { localStorage.setItem('wdig-game', JSON.stringify({ byLength: best })); } catch (e) { /* storage blocked */ } };
+  let editAllowed = false;
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pts1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
+
+  function stopClock() { clearInterval(game.timer); game.timer = null; }
+  function fmtClock(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return `0:${String(t).padStart(2, '0')}`; }
+  function startClock() {
+    stopClock();
+    if (!game.clock) return;
+    game.deadline = Math.max(performance.now(), st.wait ? st.waitUntil : 0) + (modeOf(cur) === 'runner' ? CLOCK_RUNNER : CLOCK_FIELDERS) * 1000;
+    game.timer = setInterval(() => {
+      const left = game.deadline - performance.now();
+      const c = $('g-clock-left');
+      if (c) { c.textContent = fmtClock(left); c.classList.toggle('low', left < 10000); }
+      if (left <= 0) { stopClock(); finishPlay(); }
+    }, 200);
+  }
+  function callout(text, kind) {
+    const c = $('callout');
+    c.textContent = text; c.className = 'callout k-' + kind;
+    void c.offsetWidth; c.classList.add('show');
+    if (reduceMotion) setTimeout(() => { c.className = 'callout'; }, 1300);
+  }
+
+  // a fielder or runner can be dragged once per play in a game
+  function spend(key) {
+    if (!game.on || game.phase !== 'play' || game.used[key]) return;
+    game.used[key] = true;
+    const g = tokenEl(key); if (g) g.classList.add('locked', 'spent');
+  }
+
+  // In a game there's no Check button to press: once every player you control has been placed
+  // (and a runner has answered), the play is checked and Show me runs on its own.
+  function gameMaybeFinish() {
+    if (!game.on || game.phase !== 'play' || !cur) return;
+    const s = cur, runner = modeOf(s) === 'runner';
+    const keys = ctlKeys();
+    if (!keys.every((k) => game.used[k])) return;
+    if (runner && s.options?.length && !st.picks.some((x) => !x.startsWith('c:'))) return;
+    finishPlay();
+  }
+  function finishPlay() {
+    if (!game.on || game.phase !== 'play') return;
+    check();
+    const id = cur.id, i = game.i;
+    setTimeout(() => { if (game.on && game.phase === 'done' && game.i === i && cur?.id === id) showAnswer(); }, reduceMotion ? 300 : 1100);
+  }
+
+  function gameBarHtml() {
+    const n = game.deck.length;
+    return `<div class="gbar"><span><b>Play ${Math.min(game.i + 1, n)}</b> of ${n}</span><span><b>${pts1(game.points)}</b> point${game.points === 1 ? '' : 's'}</span>${game.clock && game.phase === 'play' ? `<span class="gclk" id="g-clock-left">${fmtClock(game.deadline - performance.now())}</span>` : ''}</div>`;
+  }
+  function gameStartHtml() {
+    const pool = gamePlays().length, n = Math.min(game.rounds, pool);
+    const tp = $('f-topic').value, topics = units().filter((u) => !asPos || !isRunnerUnit(u.folder));
+    if (!tp) return `<div class="eyebrow"><span class="chip">Game</span></div>
+      <h2>Play ball</h2>
+      <p>A game is one topic at a time. Pick one.</p>
+      <div class="picks">${topics.map((u) => `<button class="btn" type="button" data-game-topic="${esc(u.folder)}">${esc(u.name)}</button>`).join('')}</div>`;
+    return `<div class="eyebrow"><span class="chip">Game</span><span class="chip">${esc((units().find((u) => u.folder === tp) || {}).name || '')}</span></div>
+      <h2>Play ball</h2>
+      <p>Read the score bug on the field, then get the players with a gold ring where they belong. <button class="lk-x" type="button" data-game-topic="">Change topic</button></p>
+      <div><h3>How many plays?</h3><div class="seg">${ROUND_CHOICES.map((r) => `<button class="btn" type="button" data-rounds="${r}" aria-pressed="${game.rounds === r}">${r}</button>`).join('')}</div>
+        ${pool < game.rounds ? `<p class="src">Only ${pool} plays match your choices, so this game has ${pool}.</p>` : ''}</div>
+      <ul class="rules">
+        <li><b>Fielder plays:</b> the key players have a gold ring. Each one in the right spot earns an equal share of 1 point: 0.2 each when there are ${KEY_N}.</li>
+        <li><b>Baserunning plays:</b> 1 point if you end up in the right spot and pick the right answer.</li>
+        <li><b>One move each.</b> Once you let go of a player, he stays there. Think first, then drag.</li>
+      </ul>
+      <label class="gclock"><input type="checkbox" id="g-clock"${game.clock ? ' checked' : ''}> Beat the clock: ${CLOCK_FIELDERS} seconds a play, ${CLOCK_RUNNER} on baserunning plays</label>
+      <p class="src">Your best ${n}-play game: ${pts1(bestFor(n))} points.</p>
+      <div><button class="btn primary" type="button" data-game="start"${n ? '' : ' disabled'}>Start ${n}-play game</button></div>`;
+  }
+  function resultBannerHtml() {
+    const r = game.last;
+    return r ? `<div class="gres ${r.kind}"><b>+${pts1(r.pts)}</b><span>${esc(r.detail)}</span></div>` : '';
+  }
+  function gameOverHtml() {
+    const rows = game.log.map((r, i) => `<li><span>${i + 1}. ${esc(r.title)}</span><b>${pts1(r.pts)} / ${pts1(r.max)}</b></li>`).join('');
+    if (game.unit) return unitOverHtml(rows);
+    return `<div class="eyebrow"><span class="chip">Final score</span></div>
+      <div><div class="bigscore">${pts1(game.points)}</div><p>points out of ${pts1(game.possible)} possible${game.newBest ? ' \u00B7 <span class="newbest">New best!</span>' : ''}</p></div>
+      <p>Your best ${game.deck.length}-play game: <b>${pts1(bestFor(game.deck.length))}</b> points.</p>
+      <ol class="glog">${rows}</ol>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-game="again">Play again</button><button class="btn" type="button" data-game="practice">Back to practice</button></div>`;
+  }
+
+  function gameAfterCheck() {
+    stopClock();
+    const s = cur, res = Object.values(st.results || {});
+    const timeUp = game.clock && performance.now() >= game.deadline - 50;
+    let got, max, detail;
+    if (modeOf(s) === 'runner') {
+      const placed = res.every((r) => r.ok);
+      let answer = true;
+      if (s.options?.length) { const first = st.picks.find((x) => !x.startsWith('c:')); answer = first != null && !!s.options[+first]?.correct; }
+      max = 1; got = placed && answer ? 1 : 0;
+      detail = got ? 'Right spot and the right call.' : !placed && !answer ? 'Wrong spot and the wrong answer.' : !placed ? 'Right answer, but not the right spot.' : 'Right spot, but not the right answer.';
+    } else if (st.keys) {
+      // each key player in the right spot earns an equal share of the point: 0.2 each when five are graded
+      const ok = res.filter((r) => r.ok).length, n = res.length || 1;
+      max = 1; got = ok / n;
+      detail = `${ok} of ${res.length} key players in the right spot.`;
+    } else if (asPos) {
+      const ok = res.every((r) => r.ok);
+      max = 1; got = ok ? 1 : 0;
+      detail = ok ? `Right spot for the ${NAME[asPos].toLowerCase()}.` : 'Not the right spot. Press Show me to see where you belong.';
+    } else {
+      const ok = res.filter((r) => r.ok).length, all = ok === res.length;
+      max = res.length / 10 + 0.1; got = ok / 10 + (all ? 0.1 : 0);
+      detail = all ? `All ${res.length} fielders in the right spot, plus the 0.1 bonus.` : `${ok} of ${res.length} fielders in the right spot.`;
+    }
+    if (timeUp) detail += ' The clock ran out.';
+    game.points = Math.round((game.points + got) * 1000) / 1000;   // shown to one decimal (pts1)
+    game.possible = Math.round((game.possible + max) * 1000) / 1000;
+    const kind = got >= max - 1e-9 ? 'run' : got > 0 ? 'strike' : 'out';
+    game.last = { kind, pts: got, detail };
+    game.log.push({ title: s.title, pts: got, max });
+    game.phase = 'done';
+    callout(`+${pts1(got)}`, kind);
+  }
+
+  function syncTools() {
+    const g = game.on;
+    $('b-hint').hidden = ed.on || g;
+    $('b-reset').hidden = ed.on || g;
+    $('b-check').hidden = ed.on || (g && game.phase !== 'play');
+    const runnerPlay = !!cur && modeOf(cur) === 'runner';
+    $('b-check').textContent = !g ? 'Check my spots' : (runnerPlay || st.keys || fromDugout()) ? "I'm done" : asPos ? "I'm staying put" : "I'm done: the rest stay put";
+    $('b-show').hidden = ed.on || (g && game.phase !== 'done');
+    $('b-nextbat').hidden = !(g && game.phase === 'done');
+    $('b-nextbat').textContent = game.i + 1 >= game.deck.length ? 'See your score' : 'Next play';
+    $('b-edit').hidden = !editAllowed || g || view !== 'coach';
+    const nWait = waiting().length;
+    $('b-review').hidden = !editAllowed || g || ed.on || view !== 'coach' || !(MEDIA.length || LK.items.length);
+    $('b-review').textContent = nWait ? `Videos to review (${nWait})` : 'Videos and links';
+    $('b-review').setAttribute('aria-pressed', String(lk.review));
+    $('b-prev').closest('.picker').hidden = g;
+    for (const id of ['f-topic', 'f-level', 'f-as']) $(id).disabled = g;
+    for (const b of $('f-rules').querySelectorAll('button')) b.disabled = g;
+    $('b-replay').hidden = ed.on || reduceMotion || !cur || !flightPlan(cur).length || (g && game.phase === 'start');
+    $('b-game').textContent = g ? (game.unit ? 'Quit test' : 'End game') : 'Play ball';
+    $('b-syl').hidden = g || ed.on;
+    $('b-syl').setAttribute('aria-pressed', String(syl.on));
+    $('b-game').classList.toggle('primary', !g);
+    if (cur && isFrames(cur) && !g && !ed.on) {
+      const open = cur.role === 'runner' && !fr.res[fr.i];
+      $('b-hint').hidden = true;
+      $('b-check').hidden = !open; $('b-check').textContent = 'Check my lead';
+      $('b-show').hidden = !open;
+    }
+    renderFrcap();
+  }
+  function openGame() {
+    if (ed.on) setEdit(false);
+    lk.review = false; syl.on = false;
+    stopClock();
+    game.prevAs = { asPos, keyPick };
+    asPos = ''; $('f-as').value = 'key';
+    Object.assign(game, { on: true, phase: 'start', last: null });
+    applyFilters(cur?.id);
+    renderPanel(); renderBug(); syncTools();
+  }
+  function beginGame(n) {
+    Object.assign(game, { deck: shuffle(gamePlays()).slice(0, num(n) ?? game.rounds), i: -1, points: 0, possible: 0, log: [], last: null, newBest: false, result: null });
+    nextPlay();
+  }
+  function nextPlay() {
+    if (!game.on || game.phase === 'over') return;
+    stopClock();
+    game.i++;
+    if (game.i >= game.deck.length) { showGameOver(); return; }
+    Object.assign(game, { phase: 'play', used: {}, kbd: {}, last: null });
+    load(game.deck[game.i].id);
+    startClock();
+    renderPanel(); syncTools();
+  }
+  function showGameOver() {
+    stopClock(); game.phase = 'over';
+    const n = game.deck.length;
+    if (game.unit) finishUnit();
+    else if (game.points > bestFor(n)) { best[bestKey(n)] = game.points; game.newBest = true; saveBest(); }
+    renderPanel(); renderBug(); syncTools();
+  }
+  function endGame() {
+    stopClock();
+    const wasUnit = !!game.unit;
+    Object.assign(game, { on: false, phase: null, last: null, used: {}, unit: null, unitPos: null, result: null });
+    if (wasUnit) restoreAfterUnit();
+    else { const pa = game.prevAs || {}; game.prevAs = null; asPos = pa.asPos || ''; keyPick = pa.keyPick !== false; $('f-as').value = asValue(); applyFilters(cur?.id); }
+  }
+
+  panel.addEventListener('click', (e) => {
+    if (!game.on) return;
+    const gt = e.target.closest('[data-game-topic]');
+    if (gt && game.phase === 'start') { $('f-topic').value = gt.dataset.gameTopic; applyFilters(); return; }
+    const rb = e.target.closest('[data-rounds]');
+    if (rb && game.phase === 'start') { game.rounds = +rb.dataset.rounds; renderPanel(); return; }
+    const b = e.target.closest('[data-game]'); if (!b) return;
+    const a = b.dataset.game;
+    if (a === 'again' && game.unit) beginGame(Math.min(TEST_LEN, list.length));
+    else if (a === 'start' || a === 'again') beginGame();
+    else if (a === 'practice') endGame();
+    else if (a === 'syllabus') { endGame(); openSyllabus(); }
+  });
+  panel.addEventListener('change', (e) => { if (game.on && e.target.id === 'g-clock') game.clock = e.target.checked; });
+  $('b-game').addEventListener('click', () => (game.on ? endGame() : openGame()));
+  $('b-nextbat').addEventListener('click', nextPlay);
+
+  // ---------- syllabus ----------
+  // Each topic is a unit. A unit test is up to TEST_LEN plays from that unit, one try at each play,
+  // graded on the key players. PASS_SHARE of them right is a pass. Every unit is saved as position "KEY".
+  // Results are kept in this browser. In the hosted copy a parent opens the page from the club's team site
+  // (a signed link, ?h=...), the page gets a session for that child, and every test is also sent to the
+  // club's Google Sheet (see ../webapp/Code.gs). The link is for one season. A new season is an empty
+  // syllabus, and a phone still signed in for an older season is signed out with the server's message.
+  const TEST_LEN = 10, PASS_SHARE = 0.8;
+  const syl = { on: false, who: null, progress: {}, queue: [], sending: false, busy: false, msg: '', bad: false, prev: null, club: null };
+  const needOf = (n) => Math.ceil(n * PASS_SHARE);
+  const units = () => { const seen = new Map(); for (const s of ALL) if (!seen.has(s.topic_folder)) seen.set(s.topic_folder, s.topic_name); return [...seen].map(([folder, name]) => ({ folder, name })); };
+  const isRunnerUnit = (u) => { const a = ALL.filter((s) => s.topic_folder === u); return a.length > 0 && a.every((s) => isFrames(s) || modeOf(s) === 'runner'); };
+  const unitPlays = (u) => { const want = isRunnerUnit(u) ? 'runner' : 'fielders'; return ALL.filter((s) => s.topic_folder === u && rulesMatch(s, rules) && modeOf(s) === want); };
+  function saveSylLocal() { try { localStorage.setItem('wdig-syllabus', JSON.stringify({ who: syl.who, progress: syl.progress, queue: syl.queue })); } catch (e) { /* storage blocked */ } }
+  function setSylMsg(msg, bad) { syl.msg = msg; syl.bad = !!bad; const s = $('syl-status'); if (s) { s.textContent = msg; s.classList.toggle('bad', !!bad); } }
+  function rowsToProgress(rows) {
+    const out = {};
+    for (const r of Array.isArray(rows) ? rows : []) if (isObj(r) && r.position && r.unit) out[r.position + '|' + r.unit] = { best: +r.best || 0, of: +r.of || 0, passed: !!r.passed };
+    return out;
+  }
+  function initSyllabus() {
+    try {
+      const d = JSON.parse(localStorage.getItem('wdig-syllabus') || 'null');
+      if (isObj(d)) { if (isObj(d.who)) syl.who = d.who; if (isObj(d.progress)) syl.progress = d.progress; if (Array.isArray(d.queue)) syl.queue = d.queue.filter(isObj); }
+    } catch (e) { /* start fresh */ }
+    if (!server) { syl.who = null; return; }
+    if (syl.who && !syl.who.session) syl.who = null;   // signed in the old way (team code and jersey)
+    openSyllabus();                                 // the hosted copy opens on the syllabus
+    const loc = (window.google && google.script && google.script.url) ? google.script.url : null;
+    if (loc) loc.getLocation((l) => { const h = l && l.parameter && l.parameter.h; if (h) handoff(String(h), l.hash || '', String(l.parameter.u || '')); else if (syl.who) signIn(true); else welcome(); });
+    else if (syl.who) signIn(true); else welcome();
+  }
+  // where to send a visitor who is not signed in: the club's team site
+  async function welcome() {
+    try { const r = await callServer('apiWelcome'); if (isObj(r)) { syl.club = r; if (syl.on && !game.on) renderPanel(); } } catch (e) { /* the plain message is enough */ }
+  }
+  // the signed link from the team site: check it once, keep the session, then take it out of the address.
+  // unit: the lesson the parent tapped on the team site (&u=<unit folder>, beside the signed part), or ''
+  async function handoff(h, hash, unit) {
+    let took = false;
+    syl.busy = true; setSylMsg('Signing in…');
+    try { google.script.history.replace(null, {}, hash); } catch (e) { /* the address keeps the used link; it cannot be used again */ }
+    try {
+      const r = await callServer('apiHandoff', { h });
+      if (!r || !r.ok) { setSylMsg((r && r.error) || 'That link did not work. Go back to the team site and try again.', true); if (!syl.who) welcome(); }
+      else {
+        const season = typeof r.season === 'string' ? r.season : '';
+        const same = syl.who && syl.who.player === r.player && (syl.who.season || '') === season;
+        if (syl.who && syl.who.session && syl.who.session !== r.session) callServer('apiSignOut', { session: syl.who.session }).catch(() => {});   // one session per phone
+        syl.who = { session: r.session, team: r.team.key, name: r.team.name, player: r.player, season };
+        // another child on this phone: never file one child's unsent tests under the other.
+        // a new season for the same child: the syllabus starts over, so nothing kept in this browser carries into it
+        if (!same) { syl.progress = {}; syl.queue = []; }
+        tookSignIn(r);
+        took = true;
+      }
+    } catch (e) { setSylMsg('Could not reach the club sheet. Check your connection, then tap Where Do I Go? on the team site again.', true); }
+    syl.busy = false;
+    // a lesson was named: start its test, as its Start button would. An unknown one just leaves the syllabus open
+    if (took && unit && !game.on && units().some((x) => x.folder === unit)) startUnit(unit);
+    if (syl.on && !game.on) { renderPanel(); syncTools(); }
+  }
+  function tookSignIn(r) {
+    syl.progress = { ...syl.progress, ...rowsToProgress(r.progress) };
+    if (r.team.rules === 'll' || r.team.rules === 'obr') { setRules(r.team.rules); if (!game.on) { applyFilters(cur?.id); syl.on = true; } }
+    saveSylLocal(); setSylMsg('');
+    flushQueue();
+  }
+  function openSyllabus() {
+    if (!cur || game.on) return;
+    if (ed.on) setEdit(false);
+    lk.review = false; lk.form = null; syl.on = true;
+    renderPanel(); syncTools(); panel.scrollIntoView({ block: 'nearest' });
+  }
+  function closeSyllabus() { syl.on = false; renderPanel(); syncTools(); }
+
+  // the session this browser already has: refresh the progress, or forget it when it no longer holds
+  async function signIn(quiet) {
+    if (syl.busy || !syl.who) return;
+    syl.busy = true;
+    if (!quiet) setSylMsg('Checking\u2026');
+    try {
+      const r = await callServer('apiSignIn', { session: syl.who.session });
+      if (!r || !r.ok) {
+        if (r && r.signedOut) { syl.who = null; saveSylLocal(); welcome(); }
+        setSylMsg((r && r.error) || 'Open Where Do I Go? from the team site again.', true);
+      } else {
+        syl.who = { ...syl.who, team: r.team.key, name: r.team.name, player: r.player, season: typeof r.season === 'string' ? r.season : (syl.who.season || '') };
+        syl.progress = {};
+        tookSignIn(r);
+      }
+    } catch (e) { if (!quiet) setSylMsg('Could not reach the club sheet. Check your connection and try again.', true); }
+    syl.busy = false;
+    if (syl.on && !game.on) { renderPanel(); syncTools(); }
+  }
+  async function flushQueue() {
+    if (!server || !syl.who || syl.sending || !syl.queue.length) return;
+    syl.sending = true; setSylMsg('Saving\u2026');
+    while (syl.queue.length && syl.who) {
+      try {
+        const r = await callServer('apiSaveAttempt', { ...syl.queue[0], session: syl.who.session });
+        if (r && r.ok === false && r.signedOut) {      // keep the result; it goes once the team site signs this phone in again
+          syl.who = null; saveSylLocal(); setSylMsg(r.error || 'Open Where Do I Go? from the team site again to save your tests.', true); syl.sending = false; return;
+        }
+        syl.queue.shift(); saveSylLocal();
+        if (r && r.ok === false) { setSylMsg(r.error || 'The club sheet did not accept that result.', true); syl.sending = false; return; }
+      } catch (e) { setSylMsg('Could not save to the club sheet. It will try again the next time you finish a test.', true); syl.sending = false; return; }
+    }
+    syl.sending = false; setSylMsg(syl.who ? 'Saved to the club sheet.' : '');
+  }
+
+  function startUnit(u) {
+    if (game.on || !unitPlays(u).length) return;
+    if (ed.on) setEdit(false);
+    syl.prev = { topic: $('f-topic').value, level: $('f-level').value, asPos, keyPick, clock: game.clock };
+    asPos = ''; $('f-as').value = 'key';      // tests grade the key players; put Play as back afterwards
+    $('f-topic').value = u; $('f-level').value = '';
+    syl.on = false;
+    applyFilters();
+    Object.assign(game, { on: true, phase: 'start', last: null, clock: false, unit: u, unitPos: 'KEY', result: null });
+    setSylMsg('');
+    beginGame(Math.min(TEST_LEN, list.length));
+    renderBug();
+  }
+  function restoreAfterUnit() {
+    const pv = syl.prev || {};
+    syl.prev = null;
+    $('f-topic').value = pv.topic || ''; $('f-level').value = pv.level || '';
+    asPos = pv.asPos || ''; keyPick = pv.keyPick !== false; $('f-as').value = asValue();
+    game.clock = !!pv.clock;
+    applyFilters(cur?.id);
+  }
+  function finishUnit() {
+    if (game.result) return;          // one result per test
+    const of = game.deck.length, score = Math.floor(game.points + 1e-6), need = needOf(of), passed = score >= need;   // whole points: 7.8 counts as 7
+    const key = game.unitPos + '|' + game.unit, was = syl.progress[key];
+    const better = !was || !was.of || score / of > was.best / was.of;
+    syl.progress[key] = { best: better ? score : was.best, of: better ? of : was.of, passed: !!(was && was.passed) || passed };
+    game.result = { score, of, need, passed };
+    if (server && syl.who) {
+      syl.queue.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), position: game.unitPos, unit: game.unit, score, of, rules });
+      flushQueue();
+    }
+    saveSylLocal();
+  }
+  function unitOverHtml(rows) {
+    const r = game.result || { score: 0, of: 0, need: 0, passed: false };
+    const name = units().find((x) => x.folder === game.unit)?.name || '';
+    return `<div class="eyebrow"><span class="chip">Unit test</span><span class="chip">${esc(name)}</span></div>
+      <div><div class="bigscore${r.passed ? ' pass' : ''}">${pts1(game.points)} / ${r.of}</div><p>${r.passed ? '<span class="newbest">Passed.</span>' : `Not yet. You need ${r.need} of ${r.of} to pass.`}</p></div>
+      <ol class="glog">${rows}</ol>
+      <p class="status${syl.bad ? ' bad' : ''}" id="syl-status">${esc(syl.msg || (server ? '' : 'Saved on this device only.'))}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="button" data-game="syllabus">Back to syllabus</button><button class="btn" type="button" data-game="again">Try again</button></div>`;
+  }
+  function syllabusHtml() {
+    const status = `<p class="status${syl.bad ? ' bad' : ''}" id="syl-status">${esc(syl.msg)}</p>`;
+    if (server && !syl.who) {
+      const club = (syl.club && syl.club.club) || 'your club', site = syl.club && syl.club.site;
+      return `<div class="eyebrow"><span class="chip">Syllabus</span></div>
+        <h2>Save your tests</h2>
+        <p>To save your unit tests for your coach, open this trainer from the ${esc(club)} team site: sign in there, then tap <b>Where Do I Go?</b> next to your player.</p>
+        ${status}
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${site ? `<a class="btn primary" href="${esc(site)}" target="_top">Go to the team site</a>` : ''}<button class="btn" type="button" data-syl="close">Just practice</button></div>
+        <p class="src">Just practice saves nothing.</p>`;
+    }
+    let passed = 0, total = 0;
+    const rows = units().map((u) => {
+      const n = unitPlays(u.folder).length, k = Math.min(TEST_LEN, n), rec = syl.progress['KEY|' + u.folder];
+      if (n) { total++; if (rec && rec.passed) passed++; }
+      const state = !n ? 'No plays under these rules'
+        : rec && rec.passed ? `Passed. Best: ${rec.best} of ${rec.of}`
+          : rec ? `Best: ${rec.best} of ${rec.of}. Get ${needOf(k)} of ${k} to pass`
+            : `${k} plays. Get ${needOf(k)} right to pass`;
+      return `<li class="${rec && rec.passed ? 'ok' : ''}"><span class="mark" aria-hidden="true">${rec && rec.passed ? '\u2713' : ''}</span>
+        <span class="what"><b>${esc(u.name)}</b><span>${esc(state)}</span></span>
+        <button class="btn small${rec && rec.passed ? '' : ' primary'}" type="button" data-syl="start" data-unit="${esc(u.folder)}"${n ? '' : ' disabled'}>${rec && rec.passed ? 'Retake' : rec ? 'Try again' : 'Start'}</button></li>`;
+    }).join('');
+    const who = syl.who ? `<div class="who"><b>${esc(syl.who.name || syl.who.team)}</b>${syl.who.season ? `<span>${esc(syl.who.season)}</span>` : ''}<span>Signed in from the team site</span><button class="lk-x" type="button" data-syl="signout">Sign out</button></div>` : '';
+    return `<div class="eyebrow"><span class="chip">Syllabus</span></div>
+      <h2>Units</h2>
+      ${who}
+
+      <div class="score${total && passed === total ? ' perfect' : ''}"><b>${passed}</b><span>of ${total} units passed</span></div>
+      <ul class="units">${rows}</ul>
+      ${status}
+      ${server ? '' : '<p class="src">Saved on this device only.</p>'}
+      <div><button class="btn" type="button" data-syl="close">Back to practice</button></div>`;
+  }
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-syl]'); if (!b || !syl.on || game.on) return;
+    const a = b.dataset.syl;
+    if (a === 'close') closeSyllabus();
+    else if (a === 'start') startUnit(b.dataset.unit);
+    else if (a === 'signout') {
+      const s = syl.who && syl.who.session;
+      if (s) callServer('apiSignOut', { session: s }).catch(() => {});
+      syl.who = null; syl.progress = {}; syl.queue = []; saveSylLocal(); setSylMsg(''); welcome(); renderPanel();
+    }
+    else if (a === 'pos') {
+      $('f-as').value = b.dataset.pos; $('f-as').dispatchEvent(new Event('change'));   // same as choosing Play as
+      syl.on = true; renderPanel(); syncTools();
+    }
+  });
+
+  // ---------- score bug ----------
+  // Bases and outs always; inning, score and count only when the play gives them (they change the call).
+  // Plays in the same family differ only by outs: the strip under the bug switches between them.
+  const INNING_WORD = { last: 'LAST', late: 'LATE', middle: 'MID' };
+  function situationText(s) {
+    const si = s.situation, parts = [runnersText(si.runners), ['nobody out', 'one out', 'two outs'][si.outs] || `${si.outs} outs`];
+    if (si.inning != null) {
+      const inn = typeof si.inning === 'number' ? `inning ${si.inning}` : si.inning === 'middle' ? 'middle innings' : `${si.inning} inning`;
+      parts.push((si.half ? si.half + ' of the ' : '') + inn);
+    }
+    if (si.score) parts.push(si.score.us === si.score.them ? 'tie game' : si.score.us > si.score.them ? `your team up ${si.score.us}-${si.score.them}` : `your team down ${si.score.us}-${si.score.them}`);
+    else if (si.game) parts.push(si.game.toLowerCase());
+    if (si.count) parts.push(`${si.count.balls}-${si.count.strikes} count`);
+    return parts.join(', ');
+  }
+  function renderBug() {
+    const box = $('bugbox');
+    if (!cur) { box.innerHTML = ''; return; }
+    const s = cur, si = s.situation, r = si.runners || [];
+    const base = (cx, cy, on) => `<rect x="${cx - 5.5}" y="${cy - 5.5}" width="11" height="11" transform="rotate(45 ${cx} ${cy})" class="${on ? 'on' : ''}"/>`;
+    const n = (v) => esc(String(num(v) ?? ''));
+    let h = '';
+    if (si.score) h += `<div class="b-score"><div><span>US</span><b>${n(si.score.us)}</b></div><div><span>THEM</span><b>${n(si.score.them)}</b></div></div>`;
+    else if (si.game) h += `<div class="b-game">${esc(si.game)}</div>`;
+    if (si.inning != null) {
+      const lab = typeof si.inning === 'number' ? si.inning : (INNING_WORD[si.inning] || si.inning);
+      const arrow = si.half === 'top' ? '\u25B2' : si.half === 'bottom' ? '\u25BC' : '';
+      h += `<div class="b-inn">${arrow ? `<i>${arrow}</i>` : ''}<b>${esc(lab)}</b></div>`;
+    }
+    h += `<div class="b-bases"><svg viewBox="0 0 44 31" aria-hidden="true">${base(22, 8, r.includes('R2'))}${base(35.5, 21, r.includes('R1'))}${base(8.5, 21, r.includes('R3'))}</svg></div>`;
+    h += `<div class="b-outs"><div class="dots">${[0, 1].map((i) => `<i class="${i < si.outs ? 'on' : ''}"></i>`).join('')}</div><span>${si.outs} OUT${si.outs === 1 ? '' : 'S'}</span></div>`;
+    if (si.count) h += `<div class="b-cnt"><b>${n(si.count.balls)}-${n(si.count.strikes)}</b><span>COUNT</span></div>`;
+    let fam = '';
+    if (s.family && !game.on) {
+      const sib = ALL.filter((x) => x.family === s.family).sort((a, b) => a.situation.outs - b.situation.outs);
+      if (sib.length > 1) fam = `<div class="b-fam"><span>Same play with</span>${sib.map((x) => `<button type="button" data-fam="${esc(x.id)}" aria-pressed="${x === s}">${x.situation.outs} out${x.situation.outs === 1 ? '' : 's'}</button>`).join('')}</div>`;
+    }
+    box.innerHTML = `<div class="bug" role="img" aria-label="${esc(situationText(s))}">${h}</div>${fam}`;
+  }
+  $('bugbox').addEventListener('click', (e) => { const b = e.target.closest('[data-fam]'); if (b && b.dataset.fam !== cur?.id) load(b.dataset.fam); });
+
+  // ---------- panel ----------
+  function diamondSvg(runners) {
+    const on = (r) => (runners || []).includes(r);
+    const sq = (cx, cy, filled) => `<rect x="${cx - 6}" y="${cy - 6}" width="12" height="12" transform="rotate(45 ${cx} ${cy})" fill="${filled ? 'var(--pole)' : 'none'}" stroke="var(--muted)" stroke-width="1.6"/>`;
+    return `<svg width="58" height="44" viewBox="0 0 58 44" aria-hidden="true">${sq(29, 9, on('R2'))}${sq(46, 25, on('R1'))}${sq(12, 25, on('R3'))}<path d="M29 40 l-4 -4 h8 z" fill="var(--muted)"/></svg>`;
+  }
+  function runnersText(r) {
+    if (!r || !r.length) return 'Nobody on';
+    const m = { R1: 'first', R2: 'second', R3: 'third' };
+    if (r.length === 3) return 'Bases loaded';
+    return 'Runner' + (r.length > 1 ? 's' : '') + ' on ' + r.map((x) => m[x]).join(' and ');
+  }
+  function rulesText(rs) {
+    if (!rs || rs.includes('all')) return 'Both rule sets';
+    if (rs.length === 1 && rs[0] === 'LL-Majors') return 'Little League only (no leadoffs)';
+    return 'Official rules only (leadoffs)';
+  }
+
+  function renderEmpty() { $('bugbox').innerHTML = ''; panel.innerHTML = '<p class="empty">No plays match these filters. Try another topic, level or rule set.</p>'; ['g-trails', 'g-zone', 'g-ghosts', 'g-ball', 'g-runners', 'g-tokens', 'g-labels', 'g-edit'].forEach((g) => { $(g).innerHTML = ''; }); $('count').textContent = ''; }
+
+  function renderPanel() {
+    if (ed.on) { pickDefault(); panel.innerHTML = editPanelHtml(); return; }
+    if (lk.review && coachView()) { panel.innerHTML = reviewHtml(); return; }
+    if (syl.on && !game.on) { panel.innerHTML = syllabusHtml(); return; }
+    if (game.on && game.phase === 'start') { panel.innerHTML = gameStartHtml(); return; }
+    if (game.on && game.phase === 'over') { panel.innerHTML = gameOverHtml(); return; }
+    if (isFrames(cur) && !game.on) { panel.innerHTML = framesPanelHtml(); return; }
+    const s = cur, mode = modeOf(s);
+    const outs = s.situation.outs;
+    const isFly = Array.isArray(s.priority_order) && s.fielder_who_catches;
+    // One short instruction. In a game the play runs by itself once everyone is placed, so nothing more is said.
+    const pressCheck = " Press <b>Check my spots</b> when you're set.";
+    let task;
+    if (mode === 'runner') task = `You're the <b>${esc(RUNNER_NAME[s.runner_start.runner] || s.runner_start.runner)}</b>. ${routeOf(s).length ? 'Drag yourself along the path you would run, to where you should end up' : 'Drag yourself to where you should end up'}, then answer the question.`;
+    else if (asPos) task = `You're the <b>${esc(NAME[asPos].toLowerCase())}</b>. ${isFly ? 'Pick who catches it, then drag' : 'Drag'} yourself to where you belong as this play happens.` + (game.on ? '' : pressCheck);
+    else if (st.keys) task = (isFly ? 'Pick who catches it, then drag the players with a gold ring to their spots.' : fromDugout() ? '<b>Take the field:</b> drag the players with a gold ring to where they should set up for this hitter.' : 'Drag the players with a gold ring to where they belong as this play happens.') + (game.on ? '' : pressCheck);
+    else if (isFly) task = 'Pick who catches it, then drag all nine fielders to their spots.' + (game.on ? ' Tap anyone who stays put.' : pressCheck);
+    else if (fromDugout()) task = '<b>Take the field:</b> drag all nine fielders to where they should set up for this hitter.' + (game.on ? '' : pressCheck);
+    else task = 'Drag all nine fielders to where they belong as this play happens.' + (game.on ? ' Tap anyone who stays put.' : pressCheck);
+    // Players get one short line (situation.player_note); coaches get the rule set and the full notes.
+    const pNote = s.situation.player_note || '';
+    const cNote = rulesText(s.rule_sets) + (s.situation.notes ? ' \u00B7 ' + s.situation.notes : '');
+    // Under the trigger line, players get the reason for the call (trigger.why) or who fields the ball.
+    // Not on fly-ball plays, where who takes it is the question, and not on throws.
+    const bf = s.ball_fielder && NAME[s.ball_fielder];
+    const underPlay = s.trigger.why || (bf && mode !== 'runner' && !isFly && flightOf(s).type !== 'throw' && s.topic_folder !== '05_defensive-positioning' ? `Fielded by the ${bf.toLowerCase()}.` : '');
+    const sitHtml = `<div class="sit${pNote ? '' : ' coach-only'}"><div class="notes"><span class="coach-only">${esc(cNote)}</span><span class="player-only">${esc(pNote)}</span></div></div>`;
+    let h = `
+      <div class="eyebrow"><span class="chip">${esc(s.topic_name)}</span><span class="chip coach-only">${esc(LEVELS[s.level] || s.level)}</span><span class="chip coach-only ${esc(s.consensus)}" title="How much coaches agree on this play">${esc(s.consensus)}</span></div>
+      <h2>${esc(s.title)}</h2>
+      ${sitHtml}
+      <div class="play"><span class="sr-only">${esc(situationText(s))}. </span>${FLIGHT_WORD[flightOf(s).type] ? `<i class="ftag ftag-${esc(flightOf(s).type)}">${FLIGHT_WORD[flightOf(s).type]}</i>` : ''}<b>${esc(s.trigger.event)}</b><span class="player-only">${esc(underPlay)}</span><span class="coach-only">${esc(s.trigger.ball.description || '')}</span></div>
+      <div class="task">${task}</div>`;
+    if (coachView() && mode === 'fielders') h += keysEditHtml(s);
+
+    if (mode === 'runner' && Array.isArray(s.options) && s.options.length) {
+      h += `<div class="q"><h3>What do you do?</h3><div class="opts">${s.options.map((o, i) => `<button type="button" data-opt="${i}">${esc(o.choice)}<span class="why" hidden>${esc(o.why || '')}</span></button>`).join('')}</div></div>`;
+    }
+    if (isFly) {
+      const choices = [...new Set(s.priority_order)].sort((a, b) => NUM[a] - NUM[b]);
+      h += `<div class="q"><h3>Who catches it?</h3><div class="pos-row">${choices.map((p) => `<button type="button" data-catch="${esc(p)}">${esc(p)}</button>`).join('')}</div><p class="why" id="catch-why" hidden></p></div>`;
+    }
+
+    if (st.hint) {
+      if (mode === 'runner') h += `<div><h3>Hint</h3><p>${esc(s.key_teaching_points?.[0] || '')}</p></div>`;
+      else if (asPos) { const f = s.fielders.find((x) => x.position === asPos); h += `<div><h3>Hint: your job</h3><p>${esc(f?.responsibility || '')}</p></div>`; }
+      else if (st.keys) h += `<div><h3>Hint: the key players</h3><ul>${st.keys.map((p) => { const f = s.fielders.find((x) => x.position === p); return f ? `<li><b>${p}:</b> ${esc(f.responsibility)}</li>` : ''; }).join('')}</ul></div>`;
+      else h += `<div><h3>Hint: everyone's job</h3><ul>${ORDER.map((p) => { const f = s.fielders.find((x) => x.position === p); return f ? `<li><b>${p}:</b> ${esc(f.responsibility)}</li>` : ''; }).join('')}</ul></div>`;
+    }
+
+    if (st.checked || st.revealed) h += resultsHtml();
+    if (game.on) h = gameBarHtml() + (game.phase === 'done' ? resultBannerHtml() : '') + h;
+    panel.innerHTML = h;
+
+    const markOpt = (btn) => {
+      const o = s.options[+btn.dataset.opt];
+      btn.classList.add(o.correct ? 'right' : 'wrong');
+      btn.querySelector('.why').hidden = false;
+    };
+    const markCatch = (btn) => {
+      const right = btn.dataset.catch === s.fielder_who_catches;
+      btn.classList.add(right ? 'right' : 'wrong');
+      const why = $('catch-why');
+      why.hidden = false;
+      why.textContent = right
+        ? `Yes. ${s.fielder_who_catches} has priority here: ${s.priority_order.join(' over ')}.`
+        : 'Not this time. Think about who is coming in on the ball and who has the easier catch.';
+    };
+    panel.querySelectorAll('[data-opt]').forEach((btn) => {
+      if (st.picks.includes(btn.dataset.opt)) markOpt(btn);
+      btn.addEventListener('click', () => {
+        if (game.on && (game.phase !== 'play' || st.picks.some((x) => !x.startsWith('c:')))) return;
+        if (!st.picks.includes(btn.dataset.opt)) st.picks.push(btn.dataset.opt); markOpt(btn);
+        gameMaybeFinish();
+      });
+    });
+    panel.querySelectorAll('[data-catch]').forEach((btn) => {
+      if (st.picks.includes('c:' + btn.dataset.catch)) markCatch(btn);
+      btn.addEventListener('click', () => {
+        if (game.on && (game.phase !== 'play' || st.picks.some((x) => x.startsWith('c:')))) return;
+        if (!st.picks.includes('c:' + btn.dataset.catch)) st.picks.push('c:' + btn.dataset.catch); markCatch(btn);
+        if (game.on || btn.dataset.catch === s.fielder_who_catches) runBallFielder(false);
+      });
+    });
+    panel.querySelectorAll('.jobs li').forEach((li) => li.addEventListener('click', () => select(li.dataset.key)));
+  }
+
+  function resultsHtml() {
+    const s = cur, mode = modeOf(s);
+    let h = '';
+    if (st.checked && st.results) {
+      const vals = Object.values(st.results), okN = vals.filter((r) => r.ok).length;
+      const perfect = okN === vals.length;
+      if (mode === 'runner') h += `<div><div class="score${perfect ? ' perfect' : ''}"><b>${perfect ? 'Safe' : 'Not yet'}</b><span>${perfect ? 'You ended up in the right spot.' : st.results.__runner.route ? esc((st.results.__runner.spot ? 'Right spot, wrong route. ' : '') + st.results.__runner.route.miss + ' The dashed line is the path. Press Reset and run it again.') : 'The dashed circle shows where you should be.'}</span></div></div>`;
+      else if (asPos) h += `<div><div class="score${perfect ? ' perfect' : ''}"><b>${perfect ? 'Nailed it' : 'Not yet'}</b><span>${perfect ? 'You\'re in the right spot.' : 'The dashed circle shows where you belong.'}</span></div></div>`;
+      else h += `<div><div class="score${perfect ? ' perfect' : ''}"><b>${okN}</b><span>of ${vals.length} in the right spot${perfect ? '. Nailed it.' : '. The dashed circles show where the others belong.'}</span></div></div>`;
+    } else if (st.revealed) {
+      h += `<div><h3>Here's the play</h3><p class="src">Tap a player or a row to see his spot.${game.on ? '' : ' Press Reset to try it yourself.'}</p></div>`;
+    }
+    const rows = [], mine = asPos ? [asPos] : st.keys || [];
+    if (mode === 'runner') {
+      const r = st.results?.__runner;
+      rows.push(jobRow('__runner', s.runner_start.runner, s.runner_target.label, s.runners_movement?.find((m) => m.runner === s.runner_start.runner)?.note || '', r));
+    } else {
+      for (const p of [...mine, ...ORDER.filter((x) => !mine.includes(x))]) {
+        const f = s.fielders.find((x) => x.position === p);
+        if (f) rows.push(jobRow(p, p, f.target.label, f.responsibility, st.results?.[p], linksHtml(linksFor(s, p)) + (coachView() ? linkAddHtml(p) : '')));
+      }
+    }
+    const slim = view !== 'coach', mineOnly = slim && mine.length > 0 && mode !== 'runner' && rows.length > mine.length;
+    if (mineOnly) h += `<div><h3>${asPos ? 'Your job' : 'The key players'}</h3><ul class="jobs">${rows.slice(0, mine.length).join('')}</ul></div>`;
+    else h += `<div><h3>${mode === 'runner' ? 'Where you go' : asPos ? 'Your job, then everyone else\'s' : st.keys ? 'The key players, then everyone else' : 'Every player\'s job'}</h3><ul class="jobs">${rows.join('')}</ul></div>`;
+    h += `<div class="decision"><h3>The right call</h3><p>${esc(s.correct_decision)}</p></div>`;
+    const playLinks = linksFor(s, '');
+    if (playLinks.length || coachView()) {
+      const nh = coachView() ? hiddenHere(s).length : 0;
+      h += `<div><h3>Watch and read</h3>${linksHtml(playLinks)}${coachView() ? `<div>${linkAddHtml('')}${nh ? ` <button class="lk-x" type="button" data-lk="unhide">Bring back ${nh} hidden link${nh === 1 ? '' : 's'}</button>` : ''}</div>` : ''}${coachView() && lk.msg ? `<p class="status bad">${esc(lk.msg)}</p>` : ''}</div>`;
+    }
+    let more = mineOnly ? `<div><h3>Everyone else's job</h3><ul class="jobs">${rows.slice(mine.length).join('')}</ul></div>` : '';
+    if (s.key_teaching_points?.length) more += `<div><h3>Key points</h3><ul>${s.key_teaching_points.map((x, i) => `<li>${esc(x)}${linksHtml(pointLinks(s, i + 1))}</li>`).join('')}</ul></div>`;
+    if (s.common_mistakes?.length) more += `<div><h3>Watch out for</h3><ul>${s.common_mistakes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    const rm = (s.runners_movement || []).filter((m) => m.runner);
+    if (rm.length) more += `<div><h3>What the runners do</h3><ul>${rm.map((m) => `<li><b>${esc(m.runner)}:</b> ${esc(m.from)} \u2192 ${esc(m.to)}${m.note ? ' \u00B7 ' + esc(m.note) : ''}</li>`).join('')}</ul></div>`;
+    if (s.variations?.length) more += `<div><h3>Other ways teams do it</h3><ul>${s.variations.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    more += sourcesHtml(s);
+    h += slim ? `<details class="more"${lk.moreOpen ? ' open' : ''}><summary>More about this play</summary><div class="in">${more}</div></details>` : more;
+    return h;
+  }
+
+  function jobRow(key, label, title, detail, r, more = '') {
+    const cls = r ? (r.ok ? 'ok' : 'no') : '';
+    const mark = r ? (r.ok ? '\u2713' : '\u2717') : '\u00B7';
+    let extra = '';
+    if (r && !r.ok) extra = `<span class="off">${Math.max(1, Math.round(r.d))} ft outside his area</span>`;
+    if (r && r.ok && r.alt) extra = `<span class="alt">Also right: ${esc(r.alt.label)}${r.alt.when ? ' (' + esc(r.alt.when) + ')' : ''}</span>`;
+    return `<li class="${cls}${st.selected === key ? ' sel' : ''}" data-key="${esc(key)}"><span class="mark" aria-hidden="true">${mark}</span><span class="pos">${esc(label)}</span><span class="what"><b>${esc(title)}</b><span>${esc(detail)}</span>${extra ? '<br>' + extra : ''}${more}</span></li>`;
+  }
+
+  // ---------- dragging ----------
+  let drag = null;
+  function toWorld(e) {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+    return { x: q.x, y: -q.y };
+  }
+  // keep a dragged ball on the field, inside the fence
+  function inFence(p) {
+    const c = { x: 0, y: 74.06 }, R = 270.94 - 3, d = dist(p, c);
+    return d <= R ? p : { x: c.x + (p.x - c.x) * R / d, y: c.y + (p.y - c.y) * R / d };
+  }
+  function clamp(p) {
+    const m = VIEW === VB ? 6 : 3;
+    return { x: Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, p.x)), y: Math.max(-(VIEW.y + VIEW.h) + m, Math.min(-VIEW.y - m, p.y)) };
+  }
+  function snapToZone(key) {
+    const hit = zoneHit(key, st.pos[key]);
+    if (!hit) return;
+    st.pos[key] = { x: hit.z.x, y: hit.z.y };
+    moveToken(key, st.pos[key]);
+    const g = tokenEl(key);
+    if (g && !reduceMotion) { g.classList.remove('snap'); void g.getBBox(); g.classList.add('snap'); }
+  }
+  function afterMove() {
+    if (st.checked || st.revealed) {
+      st.checked = false; st.revealed = false; st.results = null; st.animating++;
+      $('g-ghosts').innerHTML = ''; $('g-trails').innerHTML = ''; $('g-labels').innerHTML = ''; $('g-zone').innerHTML = '';
+      $('g-tokens').querySelectorAll('.tok').forEach((g) => g.classList.remove('ok', 'no'));
+      renderField(); renderPanel();
+    }
+  }
+  const canGrab = () => !(game.on && game.phase !== 'play') && !st.wait;
+  // The fielder under the pointer. A finger or a pen can land a little off a small fielder on a
+  // phone, so for those take the nearest movable one within about 30 screen pixels.
+  function tokenAt(e) {
+    const hit = e.target && e.target.closest && e.target.closest('.tok');
+    if (hit && !hit.classList.contains('locked')) return hit;
+    if (e.pointerType === 'mouse') return null;
+    const w = toWorld(e);
+    let best = null, bd = 30 * S.u;
+    $('g-tokens').querySelectorAll('.tok:not(.locked)').forEach((g) => {
+      const p = st.pos[g.dataset.key]; if (!p) return;
+      const d = dist(w, p); if (d < bd) { bd = d; best = g; }
+    });
+    return best;
+  }
+  // Phone browsers do not reliably honour touch-action on shapes inside an SVG, so a finger or
+  // pen that starts on a fielder would scroll the page (and cancel the drag). Stop the page from
+  // taking that touch. A touch anywhere else on the field still scrolls, and two fingers still zoom.
+  svg.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0], at = { clientX: t.clientX, clientY: t.clientY, target: e.target, pointerType: 'touch' };
+    const grab = ed.on ? (e.target.closest('[data-eball]') || e.target.closest('.ez')) : (canGrab() && tokenAt(at));
+    if (grab) e.preventDefault();
+  }, { passive: false });
+  svg.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
+  svg.addEventListener('pointerdown', (e) => {
+    if (ed.on) {
+      const w = toWorld(e);
+      if (e.target.closest('[data-eball]')) {
+        e.preventDefault();
+        const b = ballOf(cur);
+        drag = { edit: true, ball: true, dx: b.x - w.x, dy: b.y - w.y, moved: false, x0: e.clientX, y0: e.clientY, id: e.pointerId };
+        svg.setPointerCapture(e.pointerId);
+        return;
+      }
+      const eg = e.target.closest('.ez');
+      if (!eg) return;
+      e.preventDefault();
+      const key = eg.dataset.ez, z = coachZone(cur, key);
+      const resize = !!e.target.closest('[data-h]');
+      const ball = !resize && z.kind === 'ball', still = !resize && z.kind === 'line';
+      const b = ballOf(cur);
+      drag = { edit: true, key, resize, ball, still, dx: (ball ? b.x : z.x) - w.x, dy: (ball ? b.y : z.y) - w.y, moved: false, x0: e.clientX, y0: e.clientY, id: e.pointerId };
+      svg.setPointerCapture(e.pointerId);
+      if (ed.sel !== key) { ed.sel = key; drawEdit(); renderPanel(); }
+      return;
+    }
+    if (!canGrab()) return;
+    const g = tokenAt(e);
+    if (!g) return;
+    e.preventDefault();
+    const key = g.dataset.key, w = toWorld(e), p = st.pos[key];
+    drag = { key, dx: p.x - w.x, dy: p.y - w.y, moved: false, x0: e.clientX, y0: e.clientY, id: e.pointerId };
+    svg.setPointerCapture(e.pointerId);
+    g.parentNode.appendChild(g); // bring to front
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+    if (drag.edit) {
+      drag.moved = true;
+      const w = toWorld(e);
+      if (drag.still) return;
+      if (drag.ball) {
+        const p = inFence(clamp({ x: w.x + drag.dx, y: w.y + drag.dy }));
+        (CFG.balls = CFG.balls || {})[cur.id] = { x: round1(p.x), y: round1(p.y) };
+        renderField(); refreshEdInfo();
+        return;
+      }
+      if (drag.resize) setZoneR(drag.key, Math.max(minR(drag.key), dist(w, coachZone(cur, drag.key))));
+      else setZoneXY(drag.key, clamp({ x: w.x + drag.dx, y: w.y + drag.dy }));
+      drawEdit(); refreshEdInfo();
+      return;
+    }
+    if (!drag.moved) { drag.moved = true; afterMove(); }
+    const w = toWorld(e);
+    const p = clamp({ x: w.x + drag.dx, y: w.y + drag.dy });
+    if (drag.key === '__runner') trackRoute(st.pos.__runner, p);
+    st.pos[drag.key] = p; moveToken(drag.key, p);
+    if (isFrames(cur)) frReadout();
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const key = drag.key, moved = drag.moved, wasEdit = drag.edit;
+    drag = null;
+    if (wasEdit) { if (moved) { scheduleSave(); if (ed.on) renderPanel(); } return; }
+    if (isFrames(cur)) { frReadout(); return; }
+    if (moved) { snapToZone(key); spend(key); }
+    else if (game.on) { snapToZone(key); spend(key); }   // in a game, a tap leaves him where he stands
+    select(key);
+    gameMaybeFinish();
+  };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('click', (e) => {
+    const g = e.target.closest('.tok');
+    if (g && g.classList.contains('locked') && (st.revealed) && g.dataset.key) select(g.dataset.key);
+  });
+  svg.addEventListener('keydown', (e) => {
+    const g = e.target.closest && e.target.closest('.tok');
+    if (!g || g.classList.contains('locked')) return;
+    if ((game.on && game.phase !== 'play') || st.wait) return;
+    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!k) return;
+    e.preventDefault();
+    const key = g.dataset.key, step = isFrames(cur) ? (e.shiftKey ? 5 : 1) : (e.shiftKey ? 10 : 2);
+    if (game.on) game.kbd[key] = true;   // with the keyboard, his one move ends when focus leaves him
+    afterMove();
+    const was = st.pos[key];
+    st.pos[key] = clamp({ x: st.pos[key].x + k[0] * step, y: st.pos[key].y + k[1] * step });
+    if (key === '__runner') trackRoute(was, st.pos[key]);
+    moveToken(key, st.pos[key]);
+    const g2 = tokenEl(key); if (g2 && document.activeElement !== g2) g2.focus();
+    if (isFrames(cur)) { frReadout(); return; }
+    select(key);
+  });
+  svg.addEventListener('focusout', (e) => { const g = e.target.closest && e.target.closest('.tok'); if (g && game.on && game.kbd[g.dataset.key]) { snapToZone(g.dataset.key); spend(g.dataset.key); gameMaybeFinish(); } });
+  svg.addEventListener('focusin', (e) => { const g = e.target.closest && e.target.closest('.tok'); if (g && !g.classList.contains('locked')) select(g.dataset.key); });
+
+  // ---------- controls ----------
+  $('b-check').addEventListener('click', () => { if (!st.wait) check(); });
+  // coach view: change which players a play grades in tests
+  panel.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-key-pos]'); if (!b || !coachView() || !cur) return;
+    const p = b.dataset.keyPos;
+    CFG.keys = CFG.keys || {};
+    if (p === 'auto') delete CFG.keys[cur.id];
+    else { const k = keysOf(cur).slice(), i = k.indexOf(p); if (i >= 0) k.splice(i, 1); else k.push(p); if (k.length) CFG.keys[cur.id] = k; else delete CFG.keys[cur.id]; }
+    scheduleSave();
+    load(cur.id, true);
+  });
+  $('b-edit').addEventListener('click', () => setEdit(!ed.on));
+  $('b-show').addEventListener('click', showAnswer);
+  $('b-reset').addEventListener('click', () => { st.checked = false; st.revealed = false; st.results = null; st.selected = null; st.animating++; resetPositions(); renderAll(); });
+  $('b-hint').addEventListener('click', () => { st.hint = !st.hint; $('b-hint').setAttribute('aria-pressed', String(st.hint)); renderPanel(); });
+  $('b-prev').addEventListener('click', () => { const i = list.indexOf(cur); if (list.length) load(list[(i - 1 + list.length) % list.length].id); });
+  $('b-next').addEventListener('click', () => { const i = list.indexOf(cur); if (list.length) load(list[(i + 1) % list.length].id); });
+  $('b-rand').addEventListener('click', () => { if (list.length > 1) { let n; do { n = list[Math.floor(Math.random() * list.length)]; } while (n === cur); load(n.id); } });
+  $('f-play').addEventListener('change', (e) => load(e.target.value));
+  $('f-as').value = asValue();
+  $('f-as').addEventListener('change', (e) => {
+    const v = e.target.value; keyPick = v === 'key'; asPos = ORDER.includes(v) ? v : '';
+    try { localStorage.setItem('wdig-as', v); } catch (err) { /* storage blocked */ }
+    applyFilters(cur?.id);
+  });
+  ['f-topic', 'f-level'].forEach((id) => $(id).addEventListener('change', () => applyFilters(cur?.id)));
+  setRules(rules);
+  $('f-rules').addEventListener('click', (e) => { const b = e.target.closest('[data-rules]'); if (!b || b.disabled || b.dataset.rules === rules) return; setRules(b.dataset.rules); applyFilters(cur?.id); });
+  $('b-replay').addEventListener('click', () => flyBall());
+  $('b-review').addEventListener('click', () => { lk.review = !lk.review; lk.form = null; renderPanel(); syncTools(); if (lk.review) panel.scrollIntoView({ block: 'nearest' }); });
+  $('b-syl').addEventListener('click', () => { if (syl.on) closeSyllabus(); else openSyllabus(); });
+  $('b-view').addEventListener('click', () => setView(view === 'coach' ? 'player' : 'coach'));
+  setView(view);
+  window.addEventListener('hashchange', () => { const id = liveId(location.hash.slice(1)); if (id && id !== cur?.id) load(id); });
+  let rt = null;
+  new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (cur && !drag) { renderField(); } }, 80); }).observe(svg);
+
+  // ---------- start ----------
+  drawField();
+  const loadData = () => (server
+    ? Promise.all([
+      callServer('apiScenarios').then((x) => JSON.parse(x)),
+      callServer('apiLinks').then((x) => JSON.parse(x)).catch(() => null),
+      callServer('apiBaked').then((x) => JSON.parse(x)).catch(() => null),
+    ])
+    : Promise.all([
+      fetch('all-scenarios.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch('links.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),   // the page works without it
+      null,
+    ]));
+  loadData()
+    .then(([data, links, baked]) => {
+      ALL = data; BAKED = baked;
+      if (isObj(links)) {
+        if (isObj(links.sources)) SRC = links.sources;
+        if (Array.isArray(links.media)) MEDIA = links.media.filter((m) => isObj(m) && typeof m.id === 'string');
+        if (isObj(links.retired)) RETIRED = links.retired;
+      }
+      const tsel = $('f-topic');
+      tsel.innerHTML = '<option value="">All topics</option>';
+      const seen = new Map();
+      for (const s of ALL) if (!seen.has(s.topic_folder)) seen.set(s.topic_folder, s.topic_name);
+      for (const [k, v] of seen) { const o = document.createElement('option'); o.value = k; o.textContent = `${v} (${ALL.filter((s) => s.topic_folder === k).length})`; tsel.appendChild(o); }
+      const want = liveId(location.hash.slice(1));
+      const start = ALL.find((s) => s.id === want);
+      if (start) tsel.value = start.topic_folder;
+      applyFilters(start ? start.id : 'single-lf-r1');
+      initStore();
+      initSyllabus();
+    })
+    .catch(() => { panel.innerHTML = '<p class="empty">The plays didn\'t load. Reload the page to try again.</p>'; });
+})();
+</script>
+
+</body>
+</html>
