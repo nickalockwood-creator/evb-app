@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winter game schedule</title>
+<meta name="claude:search" content="A youth baseball game schedule for January and February 2027 in three versions: five teams with two games a weekend, four teams with two games a weekend, and four teams with three games a weekend. Each weekend lists Friday evening and Saturday morning games by time, field and home team, with a team filter that highlights one team's games and a table of game, home and field counts per team. Like a league schedule or fixture list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#141a16,#eef2ee);--mute:light-dark(#56625a,#a6b3aa);
+--grass:light-dark(#1d5435,#173f29);--onGrass:#ffffff;--line:light-dark(#dfe5e0,#26352b);--card:light-dark(#f4f7f4,#16221a);
+--clay:light-dark(#c4561f,#ee8a55);--sv:light-dark(#1f57b8,#7aa7ff);--mq:light-dark(#a3401a,#f09a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--grass);color:var(--onGrass)}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,52px);font-weight:700}
+header p{margin:8px 0 20px;font-size:17px;opacity:.92}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{font-size:14px;opacity:.85;margin-right:4px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid rgba(255,255,255,.55);background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#1d5435;border-color:#fff}
+button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+#teams{margin-top:10px}
+.lede{font-size:17px;max-width:70ch;margin:0 0 20px}
+.weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.wk{background:var(--card);border-radius:14px;padding:18px}
+.wk h2{font-size:28px}
+.wk .d{color:var(--mute);font-size:15px;margin-bottom:6px}
+.wk h3{font-size:19px;margin:14px 0 4px;color:var(--clay)}
+.g{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:2px 10px;padding:8px 0;border-top:1px solid var(--line);transition:opacity .15s}
+.g .t{font-weight:600;font-size:15px;padding-top:2px}
+.g .m{font-size:16px}
+.g .m b{font-weight:600}
+.g .f{grid-column:2;font-size:14px;font-weight:600}
+.f.SVJHS{color:var(--sv)}.f.McQueen{color:var(--mq)}
+.g.dim{opacity:.22}
+.g.hit .m{text-decoration:underline;text-decoration-color:var(--clay);text-decoration-thickness:2px;text-underline-offset:4px}
+.open{font-size:14px;color:var(--mute);margin-top:10px}
+.po{font-size:14px;color:var(--mute);margin-top:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px;margin-top:8px}
+section h2{font-size:32px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.n{font-variant-numeric:tabular-nums}
+tr.hit td{background:var(--card);font-weight:600}
+ul{margin:0;padding-left:1.2em}li{margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.g{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Winter game schedule</h1>
+  <p>Jan 22 – Feb 13, 2027 · SVJHS and McQueen · 2-hour games · doubleheaders always at one field</p>
+  <div class="row" role="group" aria-label="Version">
+   <span class="lbl">Version</span>
+   <button data-v="five-teams">5 teams, 2 a weekend</button>
+   <button data-v="four-teams">4 teams, 2 a weekend</button>
+   <button data-v="three-a-weekend">4 teams, 3 a weekend</button>
+  </div>
+  <div class="row" id="teams" role="group" aria-label="Highlight a team"></div>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <p class="lede" id="lede"></p>
+  <div class="weeks" id="weeks"></div>
+ </div>
+</main>
+
+<div class="band" style="padding-top:0">
+ <div class="wrap two">
+  <section>
+   <h2>Games per team</h2>
+   <table id="tot"><thead><tr><th>Team</th><th>Games</th><th>Home</th><th>SVJHS</th><th>McQueen</th></tr></thead><tbody></tbody></table>
+  </section>
+  <section>
+   <h2>How it's built</h2>
+   <ul id="notes"></ul>
+  </section>
+ </div>
+</div>
+
+<script>
+{
+const F5='5:00pm',F7='7:00pm',S8='8:00am',S10='10:00am';
+const WK=[['Jan 22–23','Fri 1/22','Sat 1/23'],['Jan 29–30','Fri 1/29','Sat 1/30'],['Feb 5–6','Fri 2/5','Sat 2/6'],['Feb 12–13','Fri 2/12','Sat 2/13']];
+// [weekend index, day (0 Fri,1 Sat), time, visitor, home, field]
+const V={
+ 'five-teams':{
+  label:'5 teams, 2 a weekend',teams:['EV Bandits','Aces A','Aces B','Nomadic','Legends'],
+  lede:'Every team plays every other team twice, once home and once away. 8 games each, never more than 2 a weekend.',
+  games:[[0,0,F5,'Aces B','EV Bandits','McQueen'],[0,1,S8,'Aces A','Legends','McQueen'],[0,1,S10,'Legends','Aces A','McQueen'],[0,1,S8,'EV Bandits','Nomadic','SVJHS'],[0,1,S10,'Nomadic','Aces B','SVJHS'],[1,0,F5,'Aces A','Nomadic','SVJHS'],[1,1,S8,'Legends','EV Bandits','McQueen'],[1,1,S10,'EV Bandits','Legends','McQueen'],[1,1,S8,'Aces A','Aces B','SVJHS'],[1,1,S10,'Aces B','Nomadic','SVJHS'],[2,0,F5,'Nomadic','Aces A','SVJHS'],[2,1,S8,'Aces B','Legends','SVJHS'],[2,1,S10,'Legends','Aces B','SVJHS'],[2,1,S8,'Aces A','EV Bandits','McQueen'],[2,1,S10,'Nomadic','EV Bandits','McQueen'],[3,0,F5,'EV Bandits','Aces B','McQueen'],[3,1,S8,'Legends','Nomadic','SVJHS'],[3,1,S10,'Nomadic','Legends','SVJHS'],[3,1,S8,'EV Bandits','Aces A','McQueen'],[3,1,S10,'Aces B','Aces A','McQueen']],
+  notes:['Listed as visitor @ home. The rematch flips home and away.','Doubleheaders stay at one field. With 5 teams, 3 teams get a doubleheader each weekend and the other 2 play Friday 5pm plus one Saturday game.','EV Bandits home games are all at McQueen. Nomadic home games are all at SVJHS.','Open slots are held for rainout makeups.']
+ },
+ 'four-teams':{
+  label:'4 teams, 2 a weekend',teams:['EV Bandits','Aces','Nomadic','Legends'],
+  lede:'8 games each, never more than 2 a weekend. Almost every weekend is a doubleheader against one opponent at one field.',
+  games:[[0,1,S8,'Aces','EV Bandits','McQueen'],[0,1,S10,'EV Bandits','Aces','McQueen'],[0,1,S8,'Legends','Nomadic','SVJHS'],[0,1,S10,'Nomadic','Legends','SVJHS'],[1,0,F5,'Nomadic','EV Bandits','McQueen'],[1,1,S8,'EV Bandits','Nomadic','SVJHS'],[1,1,S8,'Legends','Aces','McQueen'],[1,1,S10,'Aces','Legends','McQueen'],[2,1,S8,'Legends','EV Bandits','McQueen'],[2,1,S10,'EV Bandits','Legends','McQueen'],[2,1,S8,'Aces','Nomadic','SVJHS'],[2,1,S10,'Nomadic','Aces','SVJHS'],[3,1,S8,'EV Bandits','Aces','McQueen'],[3,1,S10,'Aces','EV Bandits','McQueen'],[3,1,S8,'Nomadic','Legends','SVJHS'],[3,1,S10,'Legends','Nomadic','SVJHS']],
+  notes:['Listed as visitor @ home. In a doubleheader each team is home once.','Bandits vs Nomadic is split (Friday at McQueen, Saturday at SVJHS) so both keep their home field.','Bandits-Aces and Nomadic-Legends meet 4 times; every other pair meets twice.','Open slots are held for rainout makeups.']
+ },
+ 'three-a-weekend':{
+  label:'4 teams, 3 a weekend',teams:['EV Bandits','Aces','Nomadic','Legends'],
+  lede:'12 games each, 3 every weekend: a Friday 5pm and 7pm doubleheader at one field, then a Saturday 10am game.',
+  games:[[0,0,F5,'Aces','EV Bandits','McQueen'],[0,0,F7,'EV Bandits','Aces','McQueen'],[0,0,F5,'Legends','Nomadic','SVJHS'],[0,0,F7,'Nomadic','Legends','SVJHS'],[0,1,S10,'Nomadic','EV Bandits','McQueen'],[0,1,S10,'Legends','Aces','SVJHS'],[1,0,F5,'Legends','EV Bandits','McQueen'],[1,0,F7,'EV Bandits','Legends','McQueen'],[1,0,F5,'Aces','Nomadic','SVJHS'],[1,0,F7,'Nomadic','Aces','SVJHS'],[1,1,S10,'EV Bandits','Nomadic','SVJHS'],[1,1,S10,'Aces','Legends','McQueen'],[2,0,F5,'EV Bandits','Aces','McQueen'],[2,0,F7,'Aces','EV Bandits','McQueen'],[2,0,F5,'Nomadic','Legends','SVJHS'],[2,0,F7,'Legends','Nomadic','SVJHS'],[2,1,S10,'Nomadic','EV Bandits','McQueen'],[2,1,S10,'Legends','Aces','SVJHS'],[3,0,F5,'EV Bandits','Legends','McQueen'],[3,0,F7,'Legends','EV Bandits','McQueen'],[3,0,F5,'Nomadic','Aces','SVJHS'],[3,0,F7,'Aces','Nomadic','SVJHS'],[3,1,S10,'EV Bandits','Nomadic','SVJHS'],[3,1,S10,'Aces','Legends','McQueen']],
+  notes:['Listed as visitor @ home. In a doubleheader each team is home once.','Every team plays every other team 4 times, 2 home and 2 away.','EV Bandits home games are all at McQueen. Nomadic home games are all at SVJHS.','Saturday 8am stays open for rainout makeups.']
+ }
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let ver='five-teams',pick='';
+const who=g=>[g[3],g[4]];
+function openTxt(v,i){
+ const out=[];
+ [[0,F5],[0,F7],[1,S8],[1,S10]].forEach(([d,t])=>{
+  const used=v.games.filter(g=>g[0]===i&&g[1]===d&&g[2]===t).map(g=>g[5]);
+  const free=['SVJHS','McQueen'].filter(f=>!used.includes(f));
+  if(free.length)out.push((d?'Sat ':'Fri ')+t.replace(':00','')+' '+(free.length===2?'both fields':free[0]));
+ });
+ return out.length?'Open for makeups: '+out.join(', ')+'.':'';
+}
+function draw(){
+ const v=V[ver];
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ver));
+ if(pick&&!v.teams.includes(pick))pick='';
+ $('teams').innerHTML='<span class="lbl">Highlight</span>'+['',...v.teams].map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===pick}">${t?esc(t):'All teams'}</button>`).join('');
+ $('lede').textContent=v.lede;
+ $('weeks').innerHTML=WK.map((w,i)=>{
+  const day=d=>v.games.filter(g=>g[0]===i&&g[1]===d).sort((a,b)=>(a[2]===b[2]?(a[5]<b[5]?1:-1):(parseInt(a[2])%12)-(parseInt(b[2])%12))).map(g=>{
+   const on=pick&&who(g).includes(pick);
+   const m=g[4]?`${esc(g[3])} @ <b>${esc(g[4])}</b>`:`<b>${esc(g[3])}</b>`;
+   return `<div class="g${pick?(on?' hit':' dim'):''}"><span class="t">${g[2]}</span><span class="m">${m}</span><span class="f ${g[5]}">${g[5]}</span></div>`}).join('');
+  return `<article class="wk"><h2>Weekend ${i+1}</h2><div class="d">${w[0]}</div><h3>${w[1]}</h3>${day(0)}<h3>${w[2]}</h3>${day(1)}<div class="open">${openTxt(v,i)}</div></article>`}).join('');
+ const rr=v.games;
+ $('tot').tBodies[0].innerHTML=v.teams.map(t=>{
+  const mine=rr.filter(g=>who(g).includes(t));
+  const c=f=>mine.filter(g=>g[5]===f).length;
+  return `<tr class="${t===pick?'hit':''}"><td>${esc(t)}</td><td class="n">${mine.length}</td><td class="n">${mine.filter(g=>g[4]===t).length}</td><td class="n">${c('SVJHS')}</td><td class="n">${c('McQueen')}</td></tr>`}).join('');
+ $('notes').innerHTML=v.notes.map(n=>`<li>${esc(n)}</li>`).join('');
+}
+function route(){const h=location.hash.slice(1);ver=V[h]?h:'five-teams';draw()}
+document.querySelector('header').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.v){if(location.hash.slice(1)!==b.dataset.v)location.hash=b.dataset.v;else route()}
+ else if('t' in b.dataset){pick=b.dataset.t===pick?'':b.dataset.t;draw()}
+});
+addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
