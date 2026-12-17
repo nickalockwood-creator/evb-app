@@ -2320,7 +2320,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
   // ---------- syllabus ----------
   // Each topic is a unit. A unit test is up to TEST_LEN plays from that unit, one try at each play,
   // graded on the key players. PASS_SHARE of them right is a pass. Every unit is saved as position "KEY".
-  // Results are kept in this browser. In the hosted copy a parent opens the page from the club's team site
+  // Results are kept in this browser. In the hosted copy a parent opens the page from the Bandits app
   // (a signed link, ?h=...), the page gets a session for that child, and every test is also sent to the
   // club's Google Sheet (see ../webapp/Code.gs). The link is for one season. A new season is an empty
   // syllabus, and a phone still signed in for an older season is signed out with the server's message.
@@ -2349,19 +2349,19 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     if (loc) loc.getLocation((l) => { const h = l && l.parameter && l.parameter.h; if (h) handoff(String(h), l.hash || '', String(l.parameter.u || '')); else if (syl.who) signIn(true); else welcome(); });
     else if (syl.who) signIn(true); else welcome();
   }
-  // where to send a visitor who is not signed in: the club's team site
+  // where to send a visitor who is not signed in: the Bandits app
   async function welcome() {
     try { const r = await callServer('apiWelcome'); if (isObj(r)) { syl.club = r; if (syl.on && !game.on) renderPanel(); } } catch (e) { /* the plain message is enough */ }
   }
-  // the signed link from the team site: check it once, keep the session, then take it out of the address.
-  // unit: the lesson the parent tapped on the team site (&u=<unit folder>, beside the signed part), or ''
+  // the signed link from the Bandits app: check it once, keep the session, then take it out of the address.
+  // unit: the lesson the parent tapped in the Bandits app (&u=<unit folder>, beside the signed part), or ''
   async function handoff(h, hash, unit) {
     let took = false;
     syl.busy = true; setSylMsg('Signing in…');
     try { google.script.history.replace(null, {}, hash); } catch (e) { /* the address keeps the used link; it cannot be used again */ }
     try {
       const r = await callServer('apiHandoff', { h });
-      if (!r || !r.ok) { setSylMsg((r && r.error) || 'That link did not work. Go back to the team site and try again.', true); if (!syl.who) welcome(); }
+      if (!r || !r.ok) { setSylMsg((r && r.error) || 'That link did not work. Go back to the Bandits app and try again.', true); if (!syl.who) welcome(); }
       else {
         const season = typeof r.season === 'string' ? r.season : '';
         const same = syl.who && syl.who.player === r.player && (syl.who.season || '') === season;
@@ -2373,7 +2373,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
         tookSignIn(r);
         took = true;
       }
-    } catch (e) { setSylMsg('Could not reach the club sheet. Check your connection, then tap Where Do I Go? on the team site again.', true); }
+    } catch (e) { setSylMsg('Could not reach the club sheet. Check your connection, then tap Where Do I Go? in the Bandits app again.', true); }
     syl.busy = false;
     // a lesson was named: start its test, as its Start button would. An unknown one just leaves the syllabus open
     if (took && unit && !game.on && units().some((x) => x.folder === unit)) startUnit(unit);
@@ -2402,7 +2402,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       const r = await callServer('apiSignIn', { session: syl.who.session });
       if (!r || !r.ok) {
         if (r && r.signedOut) { syl.who = null; saveSylLocal(); welcome(); }
-        setSylMsg((r && r.error) || 'Open Where Do I Go? from the team site again.', true);
+        setSylMsg((r && r.error) || 'Open Where Do I Go? from the Bandits app again.', true);
       } else {
         syl.who = { ...syl.who, team: r.team.key, name: r.team.name, player: r.player, season: typeof r.season === 'string' ? r.season : (syl.who.season || '') };
         syl.progress = {};
@@ -2418,8 +2418,8 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     while (syl.queue.length && syl.who) {
       try {
         const r = await callServer('apiSaveAttempt', { ...syl.queue[0], session: syl.who.session });
-        if (r && r.ok === false && r.signedOut) {      // keep the result; it goes once the team site signs this phone in again
-          syl.who = null; saveSylLocal(); setSylMsg(r.error || 'Open Where Do I Go? from the team site again to save your tests.', true); syl.sending = false; return;
+        if (r && r.ok === false && r.signedOut) {      // keep the result; it goes once the Bandits app signs this phone in again
+          syl.who = null; saveSylLocal(); setSylMsg(r.error || 'Open Where Do I Go? from the Bandits app again to save your tests.', true); syl.sending = false; return;
         }
         syl.queue.shift(); saveSylLocal();
         if (r && r.ok === false) { setSylMsg(r.error || 'The club sheet did not accept that result.', true); syl.sending = false; return; }
@@ -2477,9 +2477,9 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       const club = (syl.club && syl.club.club) || 'your club', site = syl.club && syl.club.site;
       return `<div class="eyebrow"><span class="chip">Syllabus</span></div>
         <h2>Save your tests</h2>
-        <p>To save your unit tests for your coach, open this trainer from the ${esc(club)} team site: sign in there, then tap <b>Where Do I Go?</b> next to your player.</p>
+        <p>To save your unit tests for your coach, open this trainer from the Bandits app: sign in there, then tap <b>Where Do I Go?</b> next to your player.</p>
         ${status}
-        <div style="display:flex;gap:8px;flex-wrap:wrap">${site ? `<a class="btn primary" href="${esc(site)}" target="_top">Go to the team site</a>` : ''}<button class="btn" type="button" data-syl="close">Just practice</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${site ? `<a class="btn primary" href="${esc(site)}" target="_top">Go to the Bandits app</a>` : ''}<button class="btn" type="button" data-syl="close">Just practice</button></div>
         <p class="src">Just practice saves nothing.</p>`;
     }
     let passed = 0, total = 0;
@@ -2494,7 +2494,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
         <span class="what"><b>${esc(u.name)}</b><span>${esc(state)}</span></span>
         <button class="btn small${rec && rec.passed ? '' : ' primary'}" type="button" data-syl="start" data-unit="${esc(u.folder)}"${n ? '' : ' disabled'}>${rec && rec.passed ? 'Retake' : rec ? 'Try again' : 'Start'}</button></li>`;
     }).join('');
-    const who = syl.who ? `<div class="who"><b>${esc(syl.who.name || syl.who.team)}</b>${syl.who.season ? `<span>${esc(syl.who.season)}</span>` : ''}<span>Signed in from the team site</span><button class="lk-x" type="button" data-syl="signout">Sign out</button></div>` : '';
+    const who = syl.who ? `<div class="who"><b>${esc(syl.who.name || syl.who.team)}</b>${syl.who.season ? `<span>${esc(syl.who.season)}</span>` : ''}<span>Signed in from the Bandits app</span><button class="lk-x" type="button" data-syl="signout">Sign out</button></div>` : '';
     return `<div class="eyebrow"><span class="chip">Syllabus</span></div>
       <h2>Units</h2>
       ${who}
