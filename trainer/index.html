@@ -113,6 +113,47 @@ svg.field { display: block; width: 100%; height: auto; aspect-ratio: 470 / 410; 
 .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+.tools:not(:has(> :not([hidden]))) { display: none; }
+/* the field's own buttons: round, in the foul ground below first and third */
+.rbtn { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; display: grid; place-items: center; padding: 0 .3em; text-align: center; line-height: .95; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #ffffff; cursor: pointer; border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 0 0 3px rgba(0, 0, 0, .35), 0 6px 16px rgba(0, 0, 0, .5), inset 0 2px 0 rgba(255, 255, 255, .28), inset 0 -3px 6px rgba(0, 0, 0, .25); text-shadow: 0 1px 2px rgba(0, 0, 0, .45); transition: transform .12s ease, filter .12s ease, box-shadow .12s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.rbtn.lg { width: 18cqw; height: 18cqw; font-size: max(15px, 4.4cqw); }
+.rbtn.sm { width: 13cqw; height: 13cqw; font-size: max(11px, 2.8cqw); }
+.rbtn.green { background: radial-gradient(circle at 35% 28%, #4fdc8a, #1a9a4c 55%, #0f6e35); }
+.rbtn.red { background: radial-gradient(circle at 35% 28%, #ff5c72, #d6203f 55%, #9d0e25); }
+.rbtn:hover { filter: brightness(1.1); }
+.rbtn:active { transform: translate(-50%, -50%) scale(.92); }
+.rbtn[aria-pressed="true"] { box-shadow: 0 0 0 3px #ffffff, 0 0 16px 5px rgba(255, 92, 114, .85), inset 0 2px 0 rgba(255, 255, 255, .28); }
+#b-check { left: 88.3%; top: 82.9%; }
+#b-show { left: 92.55%; top: 9.02%; }
+#b-reset { left: 11.7%; top: 82.9%; }
+#b-hint { left: 7.45%; top: 9.02%; }
+#b-check.long { font-size: max(11px, 2.9cqw); }
+@media (prefers-reduced-motion: reduce) { .rbtn { transition: none; } }
+.field-wrap.lead-view { padding-bottom: 66px; }
+.field-wrap.lead-view .rbtn { top: auto !important; bottom: 0; transform: translate(-50%, 0); width: 58px; height: 58px; font-size: 13px; }
+.field-wrap.lead-view .rbtn:active { transform: translate(-50%, 0) scale(.92); }
+/* the topic picker: over the field when the trainer opens */
+.tpick { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 3cqw; border-radius: 10px; background: rgba(6, 7, 10, .72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: tpick-in .18s ease-out; }
+.tpick-card:focus { outline: none; }
+.tpick-card { width: min(100%, 560px); background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); background-image: linear-gradient(90deg, var(--bandit-red), var(--bandit-sky)); background-size: 100% 4px; background-repeat: no-repeat; }
+.tpick-card h2 { font-family: var(--font-display); font-weight: 700; font-size: 24px; text-transform: uppercase; letter-spacing: .02em; margin: 4px 2px 12px; text-align: center; }
+.tpick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tpick-grid button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; padding: 8px 12px; text-align: left; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--bandit-red); background: var(--surface-2); cursor: pointer; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.tpick-grid button:hover { transform: translateY(-1px); border-color: var(--bandit-sky); border-left-color: var(--bandit-red); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.tpick-grid button b { font-family: var(--font-display); font-weight: 700; font-size: 17px; line-height: 1.05; text-transform: uppercase; letter-spacing: .02em; }
+.tpick-grid button span { font-size: 12px; color: var(--muted); }
+.tpick-grid button.all { grid-column: 1 / -1; align-items: center; border-left-color: var(--bandit-sky); }
+@keyframes tpick-in { from { opacity: 0; } to { opacity: 1; } }
+@container (max-width: 420px) {
+  .tpick { place-items: start center; padding: 6px; }
+  .tpick-card { padding: 10px 8px 10px; }
+  .tpick-card h2 { font-size: 19px; margin: 2px 2px 8px; }
+  .tpick-grid { gap: 5px; }
+  .tpick-grid button { min-height: 36px; padding: 4px 8px; }
+  .tpick-grid button b { font-size: 13.5px; }
+  .tpick-grid button span { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .tpick { animation: none; } }
 .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -224,7 +265,8 @@ svg.field { display: block; width: 100%; height: auto; aspect-ratio: 470 / 410; 
 .note { font-size: 12px; color: var(--muted); text-align: center; max-width: 60ch; }
 
 /* score bug: always a dark broadcast-style box, in both themes */
-.bugbox { position: absolute; top: 2%; left: 1.6%; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; pointer-events: none; font-size: clamp(8px, 2.3cqw, 14px); }
+.bugbox { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 10px; pointer-events: none; font-size: 13px; }
+.bugbox:empty { display: none; }
 .bug { display: flex; align-items: stretch; background: #0f1b2d; color: #ffffff; border-radius: 7px; overflow: hidden; font-family: var(--font-display); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 .bug > div { padding: .35em .65em; display: flex; flex-direction: column; justify-content: center; align-items: center; border-left: 1px solid rgba(255, 255, 255, .16); }
 .bug > div:first-child { border-left: 0; }
@@ -424,7 +466,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       <option value="">All levels</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option>
     </select></label>
     <label for="f-as">Play as<select id="f-as">
-      <option value="key">Key players</option><option value="">Whole team</option><option value="P">Pitcher</option><option value="C">Catcher</option><option value="1B">First base</option><option value="2B">Second base</option><option value="3B">Third base</option><option value="SS">Shortstop</option><option value="LF">Left field</option><option value="CF">Center field</option><option value="RF">Right field</option>
+      <option value="key">Key players</option><option value="">Whole team</option>
     </select></label>
     <div class="rules coach-only" role="group" aria-labelledby="rules-lbl"><span id="rules-lbl">Rules</span>
       <div class="rules-seg" id="f-rules">
@@ -468,16 +510,21 @@ body:not([data-view="player"]) .player-only { display: none !important; }
         <g id="g-labels"></g>
         <g id="g-edit"></g>
       </svg>
-      <div class="bugbox" id="bugbox"></div>
       <div class="callout" id="callout" aria-hidden="true"></div>
+      <button class="rbtn sm red" id="b-hint" type="button" aria-pressed="false">Hint</button>
+      <button class="rbtn lg red" id="b-reset" type="button">Reset</button>
+      <button class="rbtn sm green" id="b-show" type="button">Show me</button>
+      <button class="rbtn lg green" id="b-check" type="button">Check</button>
+      <div class="tpick" id="tpick" role="dialog" aria-modal="true" aria-labelledby="tpick-h" hidden>
+        <div class="tpick-card" tabindex="-1">
+          <h2 id="tpick-h">Pick a topic</h2>
+          <div class="tpick-grid" id="tpick-grid"></div>
+        </div>
+      </div>
     </div>
     <div class="frcap" id="frcap" hidden></div>
     <div class="tools">
-      <button class="btn" id="b-hint" type="button" aria-pressed="false">Hint</button>
-      <button class="btn" id="b-reset" type="button">Reset</button>
-      <button class="btn primary" id="b-check" type="button">Check my spots</button>
       <button class="btn coach-only" id="b-replay" type="button" title="Watch the ball again">Replay ball</button>
-      <button class="btn" id="b-show" type="button">Show me</button>
       <button class="btn primary" id="b-nextbat" type="button" hidden>Next batter</button>
       <button class="btn" id="b-edit" type="button" aria-pressed="false" hidden>Edit circles</button>
       <button class="btn" id="b-review" type="button" aria-pressed="false" hidden>Videos to review</button>
@@ -492,7 +539,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     <div class="viewbar"><button class="lk-x" id="b-view" type="button">Switch to coach view</button></div>
   </section>
 
-  <aside class="card" id="panel" aria-live="polite">
+  <aside class="card" id="panel" aria-live="polite"><div class="bugbox" id="bugbox"></div>
     <p class="empty">Loading the plays&#x2026;</p>
   </aside>
 </main>
@@ -527,7 +574,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const $ = (id) => document.getElementById(id);
-  const svg = $('field'), panel = $('panel');
+  const svg = $('field'), panel = $('panel'), bugEl = $('bugbox');   // the score bug moves into the play card on every render
   const NS = 'http://www.w3.org/2000/svg';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -1139,11 +1186,12 @@ body:not([data-view="player"]) .player-only { display: none !important; }
 
   // ---------- data and filters ----------
   let ALL = [], list = [], cur = null;
+  let tipPlay = null;   // the play that shows the drag instruction: the first one after the page opens or a topic is picked
   // "Play as" one position: only he can be dragged, only he is scored, and runner plays drop out.
   // "Play as": the key players (keyPick, the default), the whole team, or one position (asPos).
   // Games and tests always use the key players; the choice is put back when they end.
   let asPos = '', keyPick = true;
-  try { const a0 = localStorage.getItem('wdig-as'); if (a0 === '') keyPick = false; else if (ORDER.includes(a0)) { asPos = a0; keyPick = false; } } catch (e) { /* storage blocked */ }
+  try { if (localStorage.getItem('wdig-as') === '') keyPick = false; } catch (e) { /* storage blocked */ }   // Key players or Whole team; a position kept from before counts as Key players
   const asValue = () => asPos || (keyPick ? 'key' : '');
   // Rules: Little League (no leadoffs) or official baseball rules (leadoffs: LL Juniors, high school, travel).
   let rules = 'll';
@@ -1201,6 +1249,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     const s = ALL.find((x) => x.id === id);
     if (!s) return;
     cur = s;
+    if (tipPlay === null) tipPlay = s.id;
     stopFlight();
     if (!list.includes(s)) { $('f-topic').value = s.topic_folder; $('f-level').value = ''; if (!rulesMatch(s, rules)) setRules(rules === 'll' ? 'obr' : 'll'); applyFilters(s.id); return; }
     $('f-play').value = s.id;
@@ -1439,6 +1488,25 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     VIEW = v;
     svg.setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`);
     svg.classList.toggle('zoomed', v !== VB);
+    placeRound(v);
+  }
+  // The round buttons sit in foul ground on both sides of home. Spots are in feet on the field
+  // (x, y up from home), so they follow the view: the whole field, the infield, or a lead close-up.
+  const ROUND_AT = {
+    full: { 'b-check': [180, 15], 'b-show': [200, 318], 'b-reset': [-180, 15], 'b-hint': [-200, 318] },   // Show me and Hint past the foul poles, where no play puts anyone
+    infield: { 'b-check': [80, -5], 'b-show': [92, 50], 'b-reset': [-80, -5], 'b-hint': [-92, 50] },
+  };
+  function placeRound(v) {
+    for (const id of ['b-check', 'b-show', 'b-reset', 'b-hint']) {
+      const b = $(id);
+      if (v === VB || v === VB_IN) {
+        const [x, y] = ROUND_AT[v === VB ? 'full' : 'infield'][id];
+        b.style.left = `${((x - v.x) / v.w * 100).toFixed(2)}%`; b.style.top = `${((-y - v.y) / v.h * 100).toFixed(2)}%`;
+      } else {   // a lead close-up has no free corner: the buttons sit in a row under the field
+        b.style.left = { 'b-reset': '17%', 'b-hint': '34%', 'b-show': '50%', 'b-check': '83%' }[id]; b.style.top = '';
+      }
+    }
+    svg.parentNode.classList.toggle('lead-view', v !== VB && v !== VB_IN);
   }
 
   // A ruler along the base path: a tick every 3 ft, a number every 6.
@@ -1552,7 +1620,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       <div class="play"><span class="sr-only">${esc(situationText(s))}. </span><b>${esc(F.say)}</b></div>`;
     const nextBtn = last ? '' : '<div><button class="btn primary" type="button" data-fr="next">Next moment</button></div>';
     if (asRunner) {
-      if (!res) h += `<div class="task">You're the <b>${esc(RUNNER_NAME[s.runner])}</b>. Drag yourself to the lead you'd take right now, then press <b>Check my lead</b>.</div>`;
+      if (!res) h += `<div class="task">You're the <b>${esc(RUNNER_NAME[s.runner])}</b>. Drag yourself to the lead you'd take right now, then press <b>Check</b>.</div>`;
       else {
         const head = res.shown ? 'Here is the lead.' : res.ok ? 'Good lead.' : res.side ? 'Right distance, wrong side of the line.' : res.feet > res.want ? 'Too big.' : 'Too small.';
         h += `<div class="fres ${res.ok ? 'ok' : 'no'}"><b>${head}</b>${res.shown ? '' : `You took ${Math.round(res.feet)} ft. `}${esc(F.label || '')}.<span class="why">${esc(F.why || '')}</span></div>${nextBtn}`;
@@ -2169,7 +2237,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       <div class="picks">${topics.map((u) => `<button class="btn" type="button" data-game-topic="${esc(u.folder)}">${esc(u.name)}</button>`).join('')}</div>`;
     return `<div class="eyebrow"><span class="chip">Game</span><span class="chip">${esc((units().find((u) => u.folder === tp) || {}).name || '')}</span></div>
       <h2>Play ball</h2>
-      <p>Read the score bug on the field, then get the players with a red ring where they belong. <button class="lk-x" type="button" data-game-topic="">Change topic</button></p>
+      <p>Read the score bug, then get the players with a red ring where they belong. <button class="lk-x" type="button" data-game-topic="">Change topic</button></p>
       <div><h3>How many plays?</h3><div class="seg">${ROUND_CHOICES.map((r) => `<button class="btn" type="button" data-rounds="${r}" aria-pressed="${game.rounds === r}">${r}</button>`).join('')}</div>
         ${pool < game.rounds ? `<p class="src">Only ${pool} plays match your choices, so this game has ${pool}.</p>` : ''}</div>
       <ul class="rules">
@@ -2236,7 +2304,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     $('b-reset').hidden = ed.on || g;
     $('b-check').hidden = ed.on || (g && game.phase !== 'play');
     const runnerPlay = !!cur && modeOf(cur) === 'runner';
-    $('b-check').textContent = !g ? 'Check my spots' : (runnerPlay || st.keys || fromDugout()) ? "I'm done" : asPos ? "I'm staying put" : "I'm done: the rest stay put";
+    $('b-check').textContent = !g ? 'Check' : (runnerPlay || st.keys || fromDugout()) ? "I'm done" : asPos ? "I'm staying put" : "I'm done: the rest stay put";
     $('b-show').hidden = ed.on || (g && game.phase !== 'done');
     $('b-nextbat').hidden = !(g && game.phase === 'done');
     $('b-nextbat').textContent = game.i + 1 >= game.deck.length ? 'See your score' : 'Next play';
@@ -2256,9 +2324,11 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     if (cur && isFrames(cur) && !g && !ed.on) {
       const open = cur.role === 'runner' && !fr.res[fr.i];
       $('b-hint').hidden = true;
-      $('b-check').hidden = !open; $('b-check').textContent = 'Check my lead';
+      $('b-check').hidden = !open; $('b-check').textContent = 'Check';
       $('b-show').hidden = !open;
     }
+    $('b-check').classList.toggle('long', $('b-check').textContent.length > 8);
+    if (g) $('tpick').hidden = true;
     renderFrcap();
   }
   function openGame() {
@@ -2537,7 +2607,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     return parts.join(', ');
   }
   function renderBug() {
-    const box = $('bugbox');
+    const box = bugEl;
     if (!cur) { box.innerHTML = ''; return; }
     const s = cur, si = s.situation, r = si.runners || [];
     const base = (cx, cy, on) => `<rect x="${cx - 5.5}" y="${cy - 5.5}" width="11" height="11" transform="rotate(45 ${cx} ${cy})" class="${on ? 'on' : ''}"/>`;
@@ -2560,7 +2630,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     }
     box.innerHTML = `<div class="bug" role="img" aria-label="${esc(situationText(s))}">${h}</div>${fam}`;
   }
-  $('bugbox').addEventListener('click', (e) => { const b = e.target.closest('[data-fam]'); if (b && b.dataset.fam !== cur?.id) load(b.dataset.fam); });
+  bugEl.addEventListener('click', (e) => { const b = e.target.closest('[data-fam]'); if (b && b.dataset.fam !== cur?.id) load(b.dataset.fam); });
 
   // ---------- panel ----------
   function diamondSvg(runners) {
@@ -2580,9 +2650,17 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     return 'Official rules only (leadoffs)';
   }
 
-  function renderEmpty() { $('bugbox').innerHTML = ''; panel.innerHTML = '<p class="empty">No plays match these filters. Try another topic, level or rule set.</p>'; ['g-trails', 'g-zone', 'g-ghosts', 'g-ball', 'g-runners', 'g-tokens', 'g-labels', 'g-edit'].forEach((g) => { $(g).innerHTML = ''; }); $('count').textContent = ''; }
+  function renderEmpty() { bugEl.innerHTML = ''; panel.innerHTML = '<p class="empty">No plays match these filters. Try another topic, level or rule set.</p>'; ['g-trails', 'g-zone', 'g-ghosts', 'g-ball', 'g-runners', 'g-tokens', 'g-labels', 'g-edit'].forEach((g) => { $(g).innerHTML = ''; }); $('count').textContent = ''; }
 
+  // the score bug sits at the top of the play card; screens that are not a play leave it out
   function renderPanel() {
+    renderPanelBody();
+    const onPlay = cur && !ed.on && !(lk.review && coachView()) && !(syl.on && !game.on) && !(game.on && (game.phase === 'start' || game.phase === 'over'));
+    if (!onPlay) { bugEl.remove(); return; }
+    const eb = panel.querySelector('.eyebrow');
+    if (eb) eb.before(bugEl); else panel.prepend(bugEl);
+  }
+  function renderPanelBody() {
     if (ed.on) { pickDefault(); panel.innerHTML = editPanelHtml(); return; }
     if (lk.review && coachView()) { panel.innerHTML = reviewHtml(); return; }
     if (syl.on && !game.on) { panel.innerHTML = syllabusHtml(); return; }
@@ -2593,7 +2671,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     const outs = s.situation.outs;
     const isFly = Array.isArray(s.priority_order) && s.fielder_who_catches;
     // One short instruction. In a game the play runs by itself once everyone is placed, so nothing more is said.
-    const pressCheck = " Press <b>Check my spots</b> when you're set.";
+    const pressCheck = " Press <b>Check</b> when you're set.";
     let task;
     if (mode === 'runner') task = `You're the <b>${esc(RUNNER_NAME[s.runner_start.runner] || s.runner_start.runner)}</b>. ${routeOf(s).length ? 'Drag yourself along the path you would run, to where you should end up' : 'Drag yourself to where you should end up'}, then answer the question.`;
     else if (asPos) task = `You're the <b>${esc(NAME[asPos].toLowerCase())}</b>. ${isFly ? 'Pick who catches it, then drag' : 'Drag'} yourself to where you belong as this play happens.` + (game.on ? '' : pressCheck);
@@ -2614,7 +2692,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       <h2>${esc(s.title)}</h2>
       ${sitHtml}
       <div class="play"><span class="sr-only">${esc(situationText(s))}. </span>${FLIGHT_WORD[flightOf(s).type] ? `<i class="ftag ftag-${esc(flightOf(s).type)}">${FLIGHT_WORD[flightOf(s).type]}</i>` : ''}<b>${esc(s.trigger.event)}</b><span class="player-only">${esc(underPlay)}</span><span class="coach-only">${esc(s.trigger.ball.description || '')}</span></div>
-      <div class="task">${task}</div>`;
+      ${task && (mode === 'runner' || (game.on ? game.i === 0 : s.id === tipPlay)) ? `<div class="task">${task}</div>` : ''}`;
     if (coachView() && mode === 'fielders') h += keysEditHtml(s);
 
     if (mode === 'runner' && Array.isArray(s.options) && s.options.length) {
@@ -2898,6 +2976,25 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     applyFilters(cur?.id);
   });
   ['f-topic', 'f-level'].forEach((id) => $(id).addEventListener('change', () => applyFilters(cur?.id)));
+  // ---------- topic picker ----------
+  // Shown over the field when the trainer opens (not for a link to one play, and a test closes it).
+  function openPicker() {
+    const n = (tp) => ALL.filter((s) => (!tp || s.topic_folder === tp) && rulesMatch(s, rules)).length;
+    $('tpick-grid').innerHTML = units().map((u) => `<button type="button" data-topic="${esc(u.folder)}"><b>${esc(u.name)}</b><span>${n(u.folder)} plays</span></button>`).join('')
+      + `<button type="button" class="all" data-topic=""><b>All topics</b><span>${n('')} plays</span></button>`;
+    $('tpick').hidden = false;
+    $('tpick').querySelector('.tpick-card').focus({ preventScroll: true });   // keyboard users can Tab into the topics; nothing looks picked
+  }
+  $('tpick-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-topic]');
+    if (!b) return;
+    $('tpick').hidden = true;
+    tipPlay = null;
+    $('f-topic').value = b.dataset.topic;
+    if (syl.on) closeSyllabus();
+    applyFilters();
+  });
+  $('tpick').addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('tpick').hidden = true; svg.focus?.(); } });
   setRules(rules);
   $('f-rules').addEventListener('click', (e) => { const b = e.target.closest('[data-rules]'); if (!b || b.disabled || b.dataset.rules === rules) return; setRules(b.dataset.rules); applyFilters(cur?.id); });
   $('b-replay').addEventListener('click', () => flyBall());
@@ -2940,6 +3037,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       if (start) tsel.value = start.topic_folder;
       applyFilters(start ? start.id : 'single-lf-r1');
       initStore();
+      if (!start) openPicker();
       initSyllabus();
     })
     .catch(() => { panel.innerHTML = '<p class="empty">The plays didn\'t load. Reload the page to try again.</p>'; });
