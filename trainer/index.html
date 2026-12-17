@@ -53,8 +53,9 @@
   --accent: #1b4b8a; --accent-ink: #ffffff; --pole: #e9ad1c;
   --good: #1f8247; --good-soft: #ddf1e3; --bad: #c2372b; --bad-soft: #f8e1de;
   --jersey: #1b3d70; --jersey-ink: #ffffff; --road: #e4e4dc; --road-ink: #1b1d1a;
-  --grass: #5c9b4b; --grass-2: #548f45; --grass-foul: #4f8a41; --dirt: #c78c58; --dirt-2: #b97f4d;
+  --grass: #5c9b4b; --grass-2: #548f45; --grass-foul: #0d0e11; --dirt: #c78c58; --dirt-2: #b97f4d;
   --chalk: #fbfbf5; --fence: #263329; --track: #ab7a4c; --halo: rgba(14, 24, 16, .78);
+  --bandit-red: #d6203f; --bandit-sky: #4db8f0;
   --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
   --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
 }
@@ -63,7 +64,7 @@
   --accent: #6b9be0; --accent-ink: #0a1220; --pole: #f1c04c;
   --good: #52c27e; --good-soft: #17301f; --bad: #f0705f; --bad-soft: #3a1d19;
   --jersey: #1d4380; --jersey-ink: #ffffff; --road: #d9dad1; --road-ink: #15170f;
-  --grass: #3f7435; --grass-2: #39692f; --grass-foul: #345f2c; --dirt: #9b6c43; --dirt-2: #8e623b;
+  --grass: #3f7435; --grass-2: #39692f; --grass-foul: #08090b; --dirt: #9b6c43; --dirt-2: #8e623b;
   --chalk: #e8eadf; --fence: #070b08; --track: #7d5836; --halo: rgba(5, 10, 7, .82);
   color-scheme: dark;
 } }
@@ -72,7 +73,7 @@
   --accent: #6b9be0; --accent-ink: #0a1220; --pole: #f1c04c;
   --good: #52c27e; --good-soft: #17301f; --bad: #f0705f; --bad-soft: #3a1d19;
   --jersey: #1d4380; --jersey-ink: #ffffff; --road: #d9dad1; --road-ink: #15170f;
-  --grass: #3f7435; --grass-2: #39692f; --grass-foul: #345f2c; --dirt: #9b6c43; --dirt-2: #8e623b;
+  --grass: #3f7435; --grass-2: #39692f; --grass-foul: #08090b; --dirt: #9b6c43; --dirt-2: #8e623b;
   --chalk: #e8eadf; --fence: #070b08; --track: #7d5836; --halo: rgba(5, 10, 7, .82);
   color-scheme: dark;
 }
@@ -171,28 +172,37 @@ svg.field { display: block; width: 100%; height: auto; aspect-ratio: 470 / 410; 
 /* field art */
 .f-foul { fill: var(--grass-foul); } .f-track { fill: var(--track); } .f-g1 { fill: var(--grass); } .f-g2 { fill: var(--grass-2); }
 .f-dirt { fill: var(--dirt); } .f-dirt2 { fill: var(--dirt-2); } .f-chalk { fill: var(--chalk); }
-.f-line { stroke: var(--chalk); fill: none; } .f-fence { stroke: var(--fence); fill: none; }
+.f-line { stroke: var(--chalk); fill: none; } .f-fence { stroke: url(#fence); fill: none; }
+.f-pin { stroke: #ffffff; stroke-opacity: .05; }
 .tok { cursor: grab; touch-action: none; }
 .tok.locked { cursor: default; }
 .tok:active { cursor: grabbing; }
-.tok .body { fill: var(--jersey); stroke: var(--chalk); }
-.tok text { fill: var(--jersey-ink); font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+/* a fielder is a bandit head on a small ground disc; the disc is the old chip and still sets the snap reach */
+.tok .body { fill: rgba(8, 9, 12, .42); stroke: rgba(251, 251, 245, .7); }
+.tok .head { pointer-events: none; filter: drop-shadow(0 calc(var(--u, 1) * 1px) calc(var(--u, 1) * 1.2px) rgba(0, 0, 0, .55)); }
+.tok .tag { fill: #111318; stroke: rgba(255, 255, 255, .9); }
+.tok text { fill: #ffffff; font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .tok .hit { fill: transparent; }
-.tok.ok .body { stroke: var(--good); }
-.tok.no .body { stroke: var(--bad); }
 .tok.sel .body { stroke: var(--pole); }
 .tok:focus { outline: none; }
 .tok:focus-visible .body { stroke: var(--pole); }
 #g-runners { pointer-events: none; }
-.tok.runner .body { fill: var(--road); stroke: var(--road-ink); }
-.tok.runner text { fill: var(--road-ink); }
+#g-runners .tok.runner .body { fill: var(--road); stroke: var(--road-ink); }
+#g-runners .tok.runner text { fill: var(--road-ink); }
+.tok.runner .body { fill: rgba(228, 228, 220, .5); }
 .tok.dim { opacity: .55; }
-.tok.me .body { stroke: #f1c04c; stroke-width: 2.6px; }
-.tok.me { filter: drop-shadow(0 0 3px rgba(241, 192, 76, .8)); }
+/* the players to move: a bold red ring, a red name tag and a red glow */
+.tok.me .body, #g-tokens .tok.runner:not(.locked) .body { stroke: var(--bandit-red); stroke-width: calc(var(--u, 1) * 3.4px); fill: rgba(214, 32, 63, .3); }
+.tok.me .tag, #g-tokens .tok.runner:not(.locked) .tag { fill: var(--bandit-red); }
+.tok.me, #g-tokens .tok.runner:not(.locked) { filter: drop-shadow(0 0 calc(var(--u, 1) * 4px) rgba(214, 32, 63, .95)); }
+.tok.ok .body, .tok.me.ok .body, #g-tokens .tok.runner.ok .body { stroke: var(--good); fill: rgba(31, 130, 71, .3); }
+.tok.me.ok .tag, #g-tokens .tok.runner.ok .tag { fill: var(--good); }
+#g-tokens .tok.runner.ok, .tok.me.ok { filter: drop-shadow(0 0 calc(var(--u, 1) * 4px) rgba(82, 194, 126, .9)); }
+.tok.no .body { stroke: var(--bad); }
 .ghost { fill: none; stroke: var(--chalk); stroke-dasharray: 3 2.5; }
 .ghost-t { fill: var(--chalk); font-family: var(--font-display); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 .zone { fill: var(--chalk); fill-opacity: .14; stroke: var(--chalk); stroke-opacity: .7; stroke-dasharray: 4 3; pointer-events: none; }
-.tok.snap .body { animation: snap .35s ease-out; transform-box: fill-box; transform-origin: center; }
+.tok.snap .fig { animation: snap .35s ease-out; transform-box: fill-box; transform-origin: center; }
 @keyframes snap { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 .miss { stroke: var(--chalk); stroke-dasharray: 2 2; opacity: .85; }
 .trail { stroke: var(--pole); fill: none; stroke-dasharray: 3 3; opacity: .9; }
@@ -362,8 +372,6 @@ textarea.cfg { width: 100%; min-height: 120px; font: 12px/1.35 ui-monospace, Con
 .lzone.good { fill: var(--good); stroke: var(--good); fill-opacity: .2; }
 .ruler line { stroke: var(--chalk); stroke-opacity: .8; }
 .ruler text, .ptag { fill: var(--chalk); font-family: var(--font-body); font-weight: 700; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--halo); stroke-linejoin: round; pointer-events: none; }
-svg.zoomed .tok.me .body { stroke-width: 1.2px; }
-svg.zoomed .tok.me { filter: drop-shadow(0 0 1.4px rgba(241, 192, 76, .9)); }
 svg.zoomed .zone { stroke-dasharray: 1.8 1.4; }
 .steps { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
 .steps span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); font-weight: 700; color: var(--muted); }
@@ -444,6 +452,9 @@ body:not([data-view="player"]) .player-only { display: none !important; }
           <pattern id="mow" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <rect class="f-g1" width="26" height="26"></rect><rect class="f-g2" width="13" height="26"></rect>
           </pattern>
+          <pattern id="pin" width="9" height="9" patternUnits="userSpaceOnUse"><line class="f-pin" x1="4.5" y1="0" x2="4.5" y2="9" stroke-width=".7"></line></pattern>
+          <linearGradient id="fence" gradientUnits="userSpaceOnUse" x1="-225" y1="0" x2="225" y2="0"><stop offset="0" stop-color="#d6203f"></stop><stop offset="1" stop-color="#4db8f0"></stop></linearGradient>
+          <symbol id="bandit" viewBox="0 0 849.9 793.6"><path class="lg-back" style="fill:#fff" d="M692.7,297.6c97.8-76.7,138.5-137.5,138.5-137.5l-21.7-42.3-137.5,57.1s-53.9-143.8-116.8-159.5c-23.4-5.9-89.9,51.7-133.4,60.7-15.1,3.1-80.7-49.7-120.9-59.2C245.9,0,194,135.5,175.1,173.3c-1.6,3.2-137.5-54.5-137.5-54.5,0,0-21.5,38.3-19.8,41.4,23,42.6,137.7,136.8,137.7,136.8,0,0-12.9,65.8,18,108.4,12.6,17.4-9,46.5,10.3,180.9,4.8,33.3,85.1,113.6,241.8,184.4,3.2,1.4,224.8-120.2,238.5-187.1,15.4-75.4,1.4-169.1,4.8-173.4,44.9-58.2,17.6-107.7,23.8-112.6Z"/><path fill="#757a86" d="M489.6,274.8c10.3-3.3-140.5,66.7-141.4-100.7-.1-24-47.1-136.4-47.1-136.4,0,0,35.9,48.6,136.3,102,7.3,3.9-9.1,106.1-.9,119.4,12.1,19.6,48.7,17.1,53.1,15.7Z"/><path fill="#757a86" d="M56.1,146.9c13,2.5,163.7,132.6,314.7,160.1,76.8,14,77,22.4,213.4-28,5.7-2.1-11.5,26.3-88.8,63.6-14.1,6.8-51.9,21.3-33.9,42.1,21.8,25.2-308.8-50.3-413.2-221.8-7.3-12-3.8-18.1,7.8-15.9Z"/><path fill="#757a86" d="M251,374.5c-12.9,14.8-21.6,131.5,50.2,112.6,11-2.9,5.6-50.1,0-101.7s-41.9-20.4-50.1-11Z"/><path fill="#757a86" d="M358.7,496.5c.1-8,23.4-21.2,20.3-16.2-8.3,13.6-2.1,18.3,3.7,30.3,2.6,5.4-24.1-4.7-24-14.1Z"/><path fill="#757a86" d="M217.8,502.2c140.9,82.4,237.7,64.8,248.9,64.2,9.4-.5-6.8,36.6-45.2,61-4.2,2.7-3.5,49,.9,52.2,23,16.5,67.7-10.5,68.7-10.8,145.7-42.5,10.1,63.4-51.5,68.2-31,2.4-53.5-9.7-85-27.1-60.5-33.5-160.8-111.6-145.6-184.7,2.1-10,5.9-17.9,8.9-23Z"/><path fill="#757a86" d="M439.2,410.3c76.9,72.9,84.9,54.6,28.5,101.8-12.2,10.2,66.8,23.1,70.1,10.9,2.9-10.6-24-5.2-21.7-39.8,1.6-24.5,132.4-117.5,101.6-105.2-93.9,37.6-100.2,58.4-116.9,51.7-29.3-11.9-72.2-29.4-61.6-19.3Z"/><path fill="#231f20" d="M692.7,297.6c97.8-76.7,138.5-137.5,138.5-137.5l-21.7-42.3-137.5,57.1s-53.9-143.8-116.8-159.5c-23.4-5.9-89.9,51.7-133.4,60.7-15.1,3.1-80.7-49.7-120.9-59.2C245.9,0,194,135.5,175.1,173.3c-1.6,3.2-137.5-54.5-137.5-54.5,0,0-21.5,38.3-19.8,41.4,23,42.6,137.7,136.8,137.7,136.8,0,0-12.9,65.8,18,108.4,12.6,17.4-9,46.5,10.3,180.9,4.8,33.3,85.1,113.6,241.8,184.4,3.2,1.4,224.8-120.2,238.5-187.1,15.4-75.4,1.4-169.1,4.8-173.4,44.9-58.2,17.6-107.7,23.8-112.6ZM589.1,553.5c36,0,45.4-14,40.2-5.3-46,76.7-138.1,120.7-138.1,120.7l52-5.9s-87.4,59.9-117.3,71.6c-.6-.8-58.2-26.7-52.9-28.2,22.3-6.3,39.7-39.3,35.4-39.2-37.5.5-76.1-24.9-73-26.4,66.7-33.4,70.8-58.9,70.8-58.9,0,0-113.1-13.6-187.2-64.6-2.3-1.6-4.2-16.9.6-14,69.7,41.5,123.2,40.9,202.4,44.4,130.2,5.7,207.3-46.8,208-45,10,29.1-44.4,50.8-40.7,50.8ZM247.7,379.5s46.9,34.9,112.7,58.2c8.1,2.9-45.2,17.4-62.4,21.9s-5.9-.9-6.9-3.7c-15.2-45.1-37.1-69.8-43.4-76.4ZM372.7,481.9c8.8-4.8,28.3,36.8,21.7,33.7-3.3-1.6-23.7-6.9-23.7-6.9-20.4-13-5.6-22.7,1.9-26.8ZM620.3,376.9s-28.7,100.8-57.1,124.8c-14,11.8-63.4,23.3-86.2,14.8-4.8-1.8,7.9-19,7.9-19l-61,31.3c.9-32.4-.6-98.7-1.5-134,4.5,7.7,34.4,57,76.8,67.7l121.1-85.7ZM484.7,400.7c34.7-10.3,62.2-15.2,103-41.5,13-8.4-28.4,46.4-87.6,61.9-9.6,2.5-22.3-18.4-15.4-20.4ZM422,379.3c-.1-4.3,0-7-.2-7.7-3.2-12.3,1.6-18.1,13.9-21.9,27.3-8.4,93.7-36.2,88.5-34.6-64.3,19-130.8,31.7-249.3-17.8C149.2,244.9,47.8,163.2,48.3,160.3c.7-4.1,4.6-16.1,8.5-14,324.1,169.3,386.8,138.2,386.8,138.2,0,0-36.4-.6-35.4-41.9,1.6-64,15.3-87.1-2.4-97.6-30.1-17.9-86.4-42.7-101.3-102.5h0s102.7,61.6,122.8,55.2c44.7-14.1,105.8-63.4,126.9-56,38.1,13.3,87.8,114.7,75.6,135.9-30.1,52.3-125.5,94.8-117.4,92,102-34.9,276.5-123.7,276.5-123.7,0,0,18.3,18.7,13.7,23.8-92.5,104.1-287.2,215.1-380.7,209.7Z"/><path fill="#fff" d="M394.4,515.5c-3.3-1.6-23.7-6.9-23.7-6.9-20.4-13-5.6-22.7,1.9-26.8,8.8-4.8,28.3,36.8,21.7,33.7Z"/></symbol>
           <clipPath id="wedge"><path d="M0,9 L-262,-253 L262,-253 Z"></path></clipPath>
         </defs>
         <g id="art"></g>
@@ -1095,9 +1106,10 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     const Ri = R - 14;
     const t = (2 * c + Math.sqrt(4 * c * c - 8 * (c * c - Ri * Ri))) / 4;
     el('rect', { x: VB.x, y: VB.y, width: VB.w, height: VB.h, class: 'f-foul' }, g);
+    el('rect', { x: VB.x, y: VB.y, width: VB.w, height: VB.h, fill: 'url(#pin)' }, g);
     el('path', { d: `M0,0 L-225,-225 A${R},${R} 0 0 1 225,-225 Z`, class: 'f-track' }, g);
     el('path', { d: `M0,0 L${-t},${-t} A${Ri},${Ri} 0 0 1 ${t},${-t} Z`, fill: 'url(#mow)' }, g);
-    el('path', { d: `M-225,-225 A${R},${R} 0 0 1 225,-225`, class: 'f-fence', 'stroke-width': 3.5 }, g);
+    el('path', { d: `M-225,-225 A${R},${R} 0 0 1 225,-225`, class: 'f-fence', 'stroke-width': 4.5 }, g);
     el('circle', { cx: 0, cy: -60.5, r: 95, class: 'f-dirt', 'clip-path': 'url(#wedge)' }, g);
     el('circle', { cx: 0, cy: -0.7, r: 13, class: 'f-dirt' }, g);
     const sq = [[0, 11.5], [52.2, 63.65], [0, 115.8], [-52.2, 63.65]].map(([x, y]) => `${x},${-y}`).join(' ');
@@ -1120,6 +1132,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
   function measure() {
     const w = svg.getBoundingClientRect().width || 800;
     const u = VIEW.w / w; // feet per screen pixel
+    svg.style.setProperty('--u', u.toFixed(4));
     S = { u, R: 12.5 * u, H: 22 * u, F: 11 * u, RR: 9 * u, RF: 8.5 * u, ball: 4.5 * u, lbl: 12 * u };
     S.reach = 12.5 * VB.w / w;   // how far a chip reaches into a circle: the same in feet whether or not the view is zoomed
   }
@@ -1636,8 +1649,13 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     }
     el('circle', { class: 'hit', r: S.H }, g);
     if (isRunner) addGlow(g, S.R);
-    el('circle', { class: 'body', r: isRunner ? S.R * 0.95 : S.R, 'stroke-width': S.u * 2 }, g);
-    const t = el('text', { 'font-size': S.F }, g); t.textContent = text;
+    const fig = el('g', { class: 'fig' }, g);
+    el('circle', { class: 'body', r: isRunner ? S.R * 0.95 : S.R, 'stroke-width': S.u * 2 }, fig);
+    const hw = S.R * 2.3, hh = hw * 793.6 / 849.9;   // the head is drawn a little wider than the disc; scoring still uses the disc
+    el('use', { href: '#bandit', class: 'head', x: -hw / 2, y: -hh * 0.62, width: hw, height: hh }, fig);
+    const tw = S.F * (text.length > 1 ? 2.1 : 1.5), th = S.F * 1.2, ty = S.R * 0.55;
+    el('rect', { class: 'tag', x: -tw / 2, y: ty, width: tw, height: th, rx: th / 2, 'stroke-width': S.u * 0.9 }, fig);
+    const t = el('text', { 'font-size': S.F * 0.92, y: ty + th / 2 + S.u * 0.3 }, fig); t.textContent = text;
     if (st.selected === key) g.classList.add('sel');
     return g;
   }
@@ -2151,11 +2169,11 @@ body:not([data-view="player"]) .player-only { display: none !important; }
       <div class="picks">${topics.map((u) => `<button class="btn" type="button" data-game-topic="${esc(u.folder)}">${esc(u.name)}</button>`).join('')}</div>`;
     return `<div class="eyebrow"><span class="chip">Game</span><span class="chip">${esc((units().find((u) => u.folder === tp) || {}).name || '')}</span></div>
       <h2>Play ball</h2>
-      <p>Read the score bug on the field, then get the players with a gold ring where they belong. <button class="lk-x" type="button" data-game-topic="">Change topic</button></p>
+      <p>Read the score bug on the field, then get the players with a red ring where they belong. <button class="lk-x" type="button" data-game-topic="">Change topic</button></p>
       <div><h3>How many plays?</h3><div class="seg">${ROUND_CHOICES.map((r) => `<button class="btn" type="button" data-rounds="${r}" aria-pressed="${game.rounds === r}">${r}</button>`).join('')}</div>
         ${pool < game.rounds ? `<p class="src">Only ${pool} plays match your choices, so this game has ${pool}.</p>` : ''}</div>
       <ul class="rules">
-        <li><b>Fielder plays:</b> the key players have a gold ring. Each one in the right spot earns an equal share of 1 point: 0.2 each when there are ${KEY_N}.</li>
+        <li><b>Fielder plays:</b> the key players have a red ring. Each one in the right spot earns an equal share of 1 point: 0.2 each when there are ${KEY_N}.</li>
         <li><b>Baserunning plays:</b> 1 point if you end up in the right spot and pick the right answer.</li>
         <li><b>One move each.</b> Once you let go of a player, he stays there. Think first, then drag.</li>
       </ul>
@@ -2579,7 +2597,7 @@ body:not([data-view="player"]) .player-only { display: none !important; }
     let task;
     if (mode === 'runner') task = `You're the <b>${esc(RUNNER_NAME[s.runner_start.runner] || s.runner_start.runner)}</b>. ${routeOf(s).length ? 'Drag yourself along the path you would run, to where you should end up' : 'Drag yourself to where you should end up'}, then answer the question.`;
     else if (asPos) task = `You're the <b>${esc(NAME[asPos].toLowerCase())}</b>. ${isFly ? 'Pick who catches it, then drag' : 'Drag'} yourself to where you belong as this play happens.` + (game.on ? '' : pressCheck);
-    else if (st.keys) task = (isFly ? 'Pick who catches it, then drag the players with a gold ring to their spots.' : fromDugout() ? '<b>Take the field:</b> drag the players with a gold ring to where they should set up for this hitter.' : 'Drag the players with a gold ring to where they belong as this play happens.') + (game.on ? '' : pressCheck);
+    else if (st.keys) task = (isFly ? 'Pick who catches it, then drag the players with a red ring to their spots.' : fromDugout() ? '<b>Take the field:</b> drag the players with a red ring to where they should set up for this hitter.' : 'Drag the players with a red ring to where they belong as this play happens.') + (game.on ? '' : pressCheck);
     else if (isFly) task = 'Pick who catches it, then drag all nine fielders to their spots.' + (game.on ? ' Tap anyone who stays put.' : pressCheck);
     else if (fromDugout()) task = '<b>Take the field:</b> drag all nine fielders to where they should set up for this hitter.' + (game.on ? '' : pressCheck);
     else task = 'Drag all nine fielders to where they belong as this play happens.' + (game.on ? ' Tap anyone who stays put.' : pressCheck);
