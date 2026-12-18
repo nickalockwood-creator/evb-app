@@ -27,7 +27,6 @@ header p{margin:8px 0 20px;font-size:17px;opacity:.92}
 button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:22px;border:2px solid rgba(255,255,255,.55);background:transparent;color:inherit;cursor:pointer}
 button[aria-pressed=true]{background:#fff;color:#1d5435;border-color:#fff}
 button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
-#teams{margin-top:10px}
 .logos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.5vw,14px);margin:0 0 22px;max-width:760px}
 .logo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;border-radius:14px;min-height:0;background:none;color:#fff;font:600 clamp(11px,2.6vw,14px) Barlow,sans-serif}
 .logo .tile{position:relative;display:block;width:100%;aspect-ratio:5/4;background:#fff;border-radius:14px;border:3px solid transparent;transition:opacity .15s,border-color .15s}
@@ -65,10 +64,9 @@ ul{margin:0;padding-left:1.2em}li{margin-bottom:8px}
 <body>
 <header class="band">
  <div class="wrap">
-  <div class="logos" id="logos" role="group" aria-label="Team logos. Tap one to highlight that team's games"></div>
+  <div class="logos" id="logos" role="group" aria-label="Highlight a team's games"></div>
   <h1>Winter game schedule</h1>
   <p>Jan 22 – Feb 13, 2027 · SVJHS and McQueen · 2-hour games · doubleheaders always at one field</p>
-  <div class="row" id="teams" role="group" aria-label="Highlight a team"></div>
  </div>
 </header>
 
@@ -132,7 +130,6 @@ function draw(){
  if(pick&&!v.teams.includes(pick))pick='';
  $('logos').className='logos'+(pick?' picking':'');
  $('logos').innerHTML=LORD.filter(t=>v.teams.includes(t)).map(t=>`<button class="logo" data-t="${esc(t)}" aria-pressed="${t===pick}" aria-label="${esc(t)}"><span class="tile">${LOGO[t]||''}</span>${esc(t)}</button>`).join('');
- $('teams').innerHTML='<span class="lbl">Highlight</span>'+['',...v.teams].map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===pick}">${t?esc(t):'All teams'}</button>`).join('');
  $('weeks').innerHTML=WK.map((w,i)=>{
   const day=d=>v.games.filter(g=>g[0]===i&&g[1]===d).sort((a,b)=>(a[2]===b[2]?(a[5]<b[5]?1:-1):(parseInt(a[2])%12)-(parseInt(b[2])%12))).map(g=>{
    const on=pick&&who(g).includes(pick);
