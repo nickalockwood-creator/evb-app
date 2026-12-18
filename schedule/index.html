@@ -6,7 +6,7 @@
 <title>Winter game schedule</title>
 <meta name="claude:search" content="A youth baseball game schedule for January and February 2027 for five teams, with the EV Bandits at McQueen and Nomadic at SVJHS. Each weekend lists Friday evening and Saturday morning games by time, field and home team, with a team filter that highlights one team's games and a table of game, home and field counts per team. Like a league schedule or fixture list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Playfair+Display:ital,wght@1,900&family=Yellowtail&display=swap">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#141a16,#eef2ee);--mute:light-dark(#56625a,#a6b3aa);
@@ -28,6 +28,14 @@ button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-r
 button[aria-pressed=true]{background:#fff;color:#1d5435;border-color:#fff}
 button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
 #teams{margin-top:10px}
+.logos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.5vw,14px);margin:0 0 22px;max-width:760px}
+.logo{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;border:0;border-radius:14px;min-height:0;background:none;color:#fff;font:600 clamp(11px,2.6vw,14px) Barlow,sans-serif}
+.logo .tile{position:relative;display:block;width:100%;aspect-ratio:5/4;background:#fff;border-radius:14px;border:3px solid transparent;transition:opacity .15s,border-color .15s}
+.logo .tile>*{position:absolute;left:8%;top:8%;width:84%;height:84%;display:block;object-fit:contain}
+.logo[aria-pressed=true]{background:none;color:#fff}
+.logo[aria-pressed=true] .tile{border-color:var(--clay)}
+.logos.picking .logo[aria-pressed=false] .tile{opacity:.45}
+.logo:focus-visible{outline:3px solid var(--clay);outline-offset:3px}
 .weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
 .wk{background:var(--card);border-radius:14px;padding:18px}
 .wk h2{font-size:28px}
@@ -57,6 +65,7 @@ ul{margin:0;padding-left:1.2em}li{margin-bottom:8px}
 <body>
 <header class="band">
  <div class="wrap">
+  <div class="logos" id="logos" role="group" aria-label="Team logos. Tap one to highlight that team's games"></div>
   <h1>Winter game schedule</h1>
   <p>Jan 22 – Feb 13, 2027 · SVJHS and McQueen · 2-hour games · doubleheaders always at one field</p>
   <div class="row" id="teams" role="group" aria-label="Highlight a team"></div>
@@ -95,6 +104,15 @@ const V={
   notes:['Listed as visitor @ home. Home and away are split as evenly as possible for every team and every matchup, and each doubleheader is one home, one away.','McQueen is not available Fri 1/22, so the Bandits play 2 that weekend (a Saturday doubleheader) and 3 every weekend after. Aces B plays 3 that weekend to even out the games.','Nomadic plays at McQueen only on Sat 1/30 and Sat 2/13, both 10am against the Bandits.','Doubleheaders stay at one field. A team that plays Fri 5 & 7 plays Sat 10am.','Open slots are held for rainout makeups.']
  }
 };
+const AC=(fill,edge,tail)=>`<svg viewBox="22 24 190 118" role="img"><path d="M30 118 C80 134 150 132 200 104 C150 122 90 124 46 110 Z" fill="${tail}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/><g font-family="Yellowtail,cursive" font-size="96" text-anchor="middle" stroke-linejoin="round" paint-order="stroke"><text x="112" y="100" fill="${edge}" stroke="${edge}" stroke-width="16">Aces</text><text x="112" y="100" fill="${fill}" stroke="#fff" stroke-width="6">Aces</text></g></svg>`;
+const LOGO={
+ 'EV Bandits':'<img src="../icon.svg" alt="">',
+ 'Aces A':AC('#c8102e','#0c2340','#c8102e'),
+ 'Aces B':AC('#0c2340','#c8102e','#0c2340'),
+ 'Nomadic':`<svg viewBox="0 0 160 128" role="img"><circle cx="80" cy="64" r="60" fill="#111"/><circle cx="80" cy="64" r="53" fill="none" stroke="#d4a72c" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="700" font-size="68" letter-spacing="-3" fill="#d4a72c" stroke="#111" stroke-width="3" paint-order="stroke">NB</text></svg>`,
+ 'Legends':`<svg viewBox="0 0 160 128" role="img"><g font-family="'Playfair Display',serif" font-style="italic" font-weight="900" font-size="104" paint-order="stroke" stroke-linejoin="round"><text x="22" y="98" fill="#12264a">L</text><text x="66" y="104" fill="#8a929c" stroke="#fff" stroke-width="7">B</text></g><path d="M38 99 Q72 116 118 96" fill="none" stroke="#12264a" stroke-width="9" stroke-linecap="round"/></svg>`
+};
+const LORD=['EV Bandits','Aces A','Aces B','Nomadic','Legends'];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let ver='winter',pick='';
@@ -112,6 +130,8 @@ function draw(){
  const v=V[ver];
  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ver));
  if(pick&&!v.teams.includes(pick))pick='';
+ $('logos').className='logos'+(pick?' picking':'');
+ $('logos').innerHTML=LORD.filter(t=>v.teams.includes(t)).map(t=>`<button class="logo" data-t="${esc(t)}" aria-pressed="${t===pick}" aria-label="${esc(t)}"><span class="tile">${LOGO[t]||''}</span>${esc(t)}</button>`).join('');
  $('teams').innerHTML='<span class="lbl">Highlight</span>'+['',...v.teams].map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===pick}">${t?esc(t):'All teams'}</button>`).join('');
  $('weeks').innerHTML=WK.map((w,i)=>{
   const day=d=>v.games.filter(g=>g[0]===i&&g[1]===d).sort((a,b)=>(a[2]===b[2]?(a[5]<b[5]?1:-1):(parseInt(a[2])%12)-(parseInt(b[2])%12))).map(g=>{
