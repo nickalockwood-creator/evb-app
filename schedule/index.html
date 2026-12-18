@@ -6,7 +6,7 @@
 <title>Winter game schedule</title>
 <meta name="claude:search" content="A youth baseball game schedule for January and February 2027 for five teams, with the EV Bandits at McQueen and Nomadic at SVJHS. Each weekend lists Friday evening and Saturday morning games by time, field and home team, with a team filter that highlights one team's games and a table of game, home and field counts per team. Like a league schedule or fixture list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Playfair+Display:ital,wght@1,900&family=Yellowtail&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=Playfair+Display:ital,wght@1,900&display=swap">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#141a16,#eef2ee);--mute:light-dark(#56625a,#a6b3aa);
@@ -102,12 +102,11 @@ const V={
   notes:['Listed as visitor @ home. Home and away are split as evenly as possible for every team and every matchup, and each doubleheader is one home, one away.','McQueen is not available Fri 1/22, so the Bandits play 2 that weekend (a Saturday doubleheader) and 3 every weekend after. Aces B plays 3 that weekend to even out the games.','Nomadic plays at McQueen only on Sat 1/30 and Sat 2/13, both 10am against the Bandits.','Doubleheaders stay at one field. A team that plays Fri 5 & 7 plays Sat 10am.','Open slots are held for rainout makeups.']
  }
 };
-const AC=(fill,edge,tail)=>`<svg viewBox="6 2 214 150" role="img"><g transform="rotate(-14 112 84)"><path d="M28 120 C86 138 156 132 212 98 C156 124 92 128 44 112 Z" fill="${tail}" stroke="${edge}" stroke-width="5" stroke-linejoin="round"/><g font-family="Yellowtail,cursive" font-size="100" text-anchor="middle" stroke-linejoin="round" paint-order="stroke" transform="translate(112 104) skewX(-10)"><text x="0" y="0" fill="${edge}" stroke="${edge}" stroke-width="16">Aces</text><text x="0" y="0" fill="${fill}" stroke="#fff" stroke-width="6">Aces</text></g></g></svg>`;
 const LOGO={
  'EV Bandits':'<img src="../icon.svg" alt="">',
- 'Aces A':AC('#c8102e','#0c2340','#c8102e'),
- 'Aces B':AC('#0c2340','#c8102e','#0c2340'),
- 'Nomadic':`<svg viewBox="0 0 160 128" role="img"><circle cx="80" cy="64" r="60" fill="#111"/><circle cx="80" cy="64" r="53" fill="none" stroke="#d4a72c" stroke-width="4"/><text x="80" y="88" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="700" font-size="68" letter-spacing="-3" fill="#d4a72c" stroke="#111" stroke-width="3" paint-order="stroke">NB</text></svg>`,
+ 'Aces A':'<img src="logos/aces-a.png" alt="">',
+ 'Aces B':'<img src="logos/aces-b.png" alt="">',
+ 'Nomadic':'<img src="logos/nomadic.png" alt="">',
  'Legends':`<svg viewBox="0 0 160 128" role="img"><defs><clipPath id="lbFoot"><rect x="0" y="86" width="160" height="42"/></clipPath></defs><g font-family="'Playfair Display',serif" font-style="italic" font-weight="900" font-size="112" stroke-linejoin="round" paint-order="stroke"><text x="24" y="104" fill="#13294b" stroke="#fff" stroke-width="7">L</text><text x="62" y="100" fill="#c8102e" stroke="#fff" stroke-width="7">B</text><text x="24" y="104" fill="#13294b" stroke="#fff" stroke-width="7" clip-path="url(#lbFoot)">L</text></g></svg>`
 };
 const LORD=['EV Bandits','Aces A','Aces B','Nomadic','Legends'];
