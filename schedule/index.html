@@ -28,7 +28,6 @@ button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-r
 button[aria-pressed=true]{background:#fff;color:#1d5435;border-color:#fff}
 button:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
 #teams{margin-top:10px}
-.lede{font-size:17px;max-width:70ch;margin:0 0 20px}
 .weeks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
 .wk{background:var(--card);border-radius:14px;padding:18px}
 .wk h2{font-size:28px}
@@ -66,7 +65,6 @@ ul{margin:0;padding-left:1.2em}li{margin-bottom:8px}
 
 <main class="band">
  <div class="wrap">
-  <p class="lede" id="lede"></p>
   <div class="weeks" id="weeks"></div>
  </div>
 </main>
@@ -93,7 +91,6 @@ const V={
  'winter':{
   label:'5 teams',teams:['EV Bandits','Nomadic','Aces','Legends','Team 5'],
   closed:[[0,0,'McQueen']],
-  lede:'EV Bandits play every game at McQueen. Nomadic play every game at SVJHS except 2 Saturday games at McQueen against the Bandits. Bandits 11 games, Nomadic 12, Team 5 9, Aces and Legends 8.',
   games:[[0,0,F5,'Aces','Nomadic','SVJHS'],[0,0,F7,'Team 5','Aces','SVJHS'],[0,1,S8,'Team 5','EV Bandits','McQueen'],[0,1,S8,'Legends','Nomadic','SVJHS'],[0,1,S10,'Team 5','EV Bandits','McQueen'],[0,1,S10,'Legends','Nomadic','SVJHS'],[1,0,F5,'Legends','EV Bandits','McQueen'],[1,0,F5,'Aces','Nomadic','SVJHS'],[1,0,F7,'Legends','Team 5','McQueen'],[1,0,F7,'Aces','Nomadic','SVJHS'],[1,1,S8,'Team 5','EV Bandits','McQueen'],[1,1,S10,'Nomadic','EV Bandits','McQueen'],[2,0,F5,'Aces','EV Bandits','McQueen'],[2,0,F5,'Legends','Nomadic','SVJHS'],[2,0,F7,'Aces','EV Bandits','McQueen'],[2,1,S8,'Team 5','Nomadic','SVJHS'],[2,1,S10,'Legends','EV Bandits','McQueen'],[2,1,S10,'Team 5','Nomadic','SVJHS'],[3,0,F5,'Aces','EV Bandits','McQueen'],[3,0,F5,'Team 5','Nomadic','SVJHS'],[3,0,F7,'Aces','Legends','McQueen'],[3,0,F7,'Team 5','Nomadic','SVJHS'],[3,1,S8,'Legends','EV Bandits','McQueen'],[3,1,S10,'Nomadic','EV Bandits','McQueen']],
   notes:['Listed as visitor @ home. EV Bandits are home in every game at McQueen and Nomadic in every game at SVJHS.','McQueen is not available Fri 1/22, so the Bandits play 2 that weekend (a Saturday doubleheader) and 3 every weekend after. Team 5 plays 3 that weekend to even out the games.','Nomadic plays at McQueen only on Sat 1/30 and Sat 2/13, both 10am against the Bandits.','Doubleheaders stay at one field. A team that plays Fri 5 & 7 plays Sat 10am.','Open slots are held for rainout makeups.']
  }
@@ -116,7 +113,6 @@ function draw(){
  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ver));
  if(pick&&!v.teams.includes(pick))pick='';
  $('teams').innerHTML='<span class="lbl">Highlight</span>'+['',...v.teams].map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===pick}">${t?esc(t):'All teams'}</button>`).join('');
- $('lede').textContent=v.lede;
  $('weeks').innerHTML=WK.map((w,i)=>{
   const day=d=>v.games.filter(g=>g[0]===i&&g[1]===d).sort((a,b)=>(a[2]===b[2]?(a[5]<b[5]?1:-1):(parseInt(a[2])%12)-(parseInt(b[2])%12))).map(g=>{
    const on=pick&&who(g).includes(pick);
